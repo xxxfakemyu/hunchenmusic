@@ -41,13 +41,16 @@ struct PhoneRecommendationPage: View {
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 16)
                 } else {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3),
-                              alignment: .leading, spacing: 16) {
-                        ForEach(items) { item in
-                            card(item)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 12) {
+                            ForEach(items) { item in
+                                card(item)
+                                    .frame(width: 108)
+                            }
                         }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 2)
                     }
-                    .padding(.horizontal, 16)
                 }
             }
         }
@@ -100,7 +103,7 @@ struct PhoneRecommendationPage: View {
         switching = item.provider
         Task {
             try? await manager.activateProvider(item.provider)
-            try? await Task.sleep(nanoseconds: 500_000_000)
+            try? await Task.sleep(nanoseconds: 100_000_000)
             await MainActor.run {
                 switching = nil
                 openDestination(.playlist(item.playlist.id))
