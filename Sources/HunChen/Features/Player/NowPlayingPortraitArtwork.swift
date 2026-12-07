@@ -20,7 +20,7 @@ struct NowPlayingPortraitArtwork: View {
                 .overlay {
                     if image == nil {
                         Image(systemName: "music.note")
-                            .font(.system(size: 48, weight: .light))
+                            .appFont(size: 48, weight: .light)
                             .foregroundStyle(.white.opacity(0.3))
                     }
                 }

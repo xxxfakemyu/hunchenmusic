@@ -175,7 +175,7 @@ struct TrackRow: View {
                         openDestination(.album(track.album.id))
                     } label: {
                         Text(track.album.name)
-                            .font(.system(size: 12))
+                            .appFont(size: 12)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -184,7 +184,7 @@ struct TrackRow: View {
                     .frame(maxWidth: 220, alignment: .leading)
                 } else {
                     Text(track.album.name)
-                        .font(.system(size: 12))
+                        .appFont(size: 12)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .frame(maxWidth: 220, alignment: .leading)
@@ -193,7 +193,7 @@ struct TrackRow: View {
 
             if let reason = playability.reason, !isOffline {
                 Text(reason)
-                    .font(.system(size: 10, weight: .medium))
+                    .appFont(size: 10, weight: .medium)
                     .foregroundStyle(.tertiary)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
@@ -343,7 +343,7 @@ struct TrackRow: View {
             } else if isHovering, isPlayable, !highlightsTopRanks {
                 Button(action: onPlay) {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 11, weight: .semibold))
+                        .appFont(size: 11, weight: .semibold)
                         .foregroundStyle(.primary)
                 }
                 .buttonStyle(.pressable)
@@ -363,7 +363,7 @@ struct TrackRow: View {
         guard let subtitle = track.subtitle, !subtitle.isEmpty, !isCompact else { return title }
         // One text run truncates once, after giving the main title its full width.
         return title + Text("  (\(subtitle))")
-            .font(.system(size: 12))
+            .appFont(size: 12)
             .foregroundColor(Color.secondary.opacity(0.6))
     }
 
@@ -430,7 +430,7 @@ struct TrackRow: View {
             HStack(spacing: 2) {
                 if ratio != 0 {
                     Image(systemName: ratio > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
-                        .font(.system(size: 7))
+                        .appFont(size: 7)
                 }
                 Text("\(abs(ratio).formatted(.number.precision(.fractionLength(0...1))))%")
                     .font(.system(size: 10).monospacedDigit())
@@ -440,7 +440,7 @@ struct TrackRow: View {
         } else if let previousChartRank {
             if previousChartRank <= 0 {
                 Text("NEW")
-                    .font(.system(size: 9, weight: .semibold))
+                    .appFont(size: 9, weight: .semibold)
                     .foregroundStyle(Theme.accent)
                     .accessibilityLabel("新上榜")
             } else {
@@ -448,7 +448,7 @@ struct TrackRow: View {
                 HStack(spacing: 2) {
                     if change != 0 {
                         Image(systemName: change > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
-                            .font(.system(size: 7))
+                            .appFont(size: 7)
                     }
                     Text(change == 0 ? "—" : String(abs(change)))
                         .font(.system(size: 10).monospacedDigit())
@@ -458,7 +458,7 @@ struct TrackRow: View {
             }
         } else {
             Text("—")
-                .font(.system(size: 10))
+                .appFont(size: 10)
                 .foregroundStyle(.tertiary)
                 .accessibilityLabel("暂无排名变化数据")
         }
@@ -862,7 +862,7 @@ struct TrackListView: View {
                 } label: {
                     HStack(spacing: 0) {
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 20))
+                            .appFont(size: 20)
                             .foregroundStyle(selected ? Theme.accent : Color.secondary)
                             .frame(width: 32)
                         row.disabled(true).allowsHitTesting(false).accessibilityHidden(true)

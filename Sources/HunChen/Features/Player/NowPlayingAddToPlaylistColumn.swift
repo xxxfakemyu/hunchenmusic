@@ -112,7 +112,7 @@ struct AddToPlaylistContent: View {
                 isNameFocused = true
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 25, weight: .medium))
+                    .appFont(size: 25, weight: .medium)
                     .frame(width: 48, height: 48)
                     .modifier(PlaylistControlSurface(isPlayerPanel: isPlayerPanel,
                         playerFill: Theme.accent.opacity(0.13),
@@ -209,7 +209,7 @@ struct AddToPlaylistContent: View {
                 Spacer(minLength: 4)
                 if contains {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 25, weight: .regular))
+                        .appFont(size: 25, weight: .regular)
                         .foregroundStyle(Theme.accent)
                         .frame(width: 44, height: 44)
                 }

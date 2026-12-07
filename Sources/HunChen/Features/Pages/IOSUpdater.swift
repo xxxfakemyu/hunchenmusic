@@ -205,13 +205,13 @@ struct IOSUpdaterSheet: View {
 
             case .upToDate:
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 44)).foregroundStyle(.green)
+                    .appFont(size: 44).foregroundStyle(.green)
                 Text("已是最新版本").font(Theme.Typography.cardTitle)
                 doneButton
 
             case .available(let release):
                 Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 44)).foregroundStyle(Theme.accent)
+                    .appFont(size: 44).foregroundStyle(Theme.accent)
                 VStack(spacing: Theme.Spacing.tight) {
                     Text("发现新版本 \(release.version)").font(Theme.Typography.cardTitle)
                     Text("当前版本 \(ReleaseChecker.currentVersion)")
@@ -234,7 +234,7 @@ struct IOSUpdaterSheet: View {
 
             case .readyToInstall(let url):
                 Image(systemName: "square.and.arrow.down.fill")
-                    .font(.system(size: 40)).foregroundStyle(Theme.accent)
+                    .appFont(size: 40).foregroundStyle(Theme.accent)
                 Text("下载完成").font(Theme.Typography.cardTitle)
                 Text("已保存到「文件」App ▸ 我的 iPhone ▸ HunChen。用下方按钮直接导入签名工具（全能签 / ESign 等），或在「文件」里手动打开。")
                     .font(Theme.Typography.caption).foregroundStyle(.secondary)
@@ -244,14 +244,14 @@ struct IOSUpdaterSheet: View {
 
             case .handedOff:
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 44)).foregroundStyle(.green)
+                    .appFont(size: 44).foregroundStyle(.green)
                 Text("已移交 TrollStore 安装").font(Theme.Typography.cardTitle)
                 Text("请在 TrollStore 中完成安装").font(Theme.Typography.caption).foregroundStyle(.secondary)
                 doneButton
 
             case .failed(let message):
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 40)).foregroundStyle(.orange)
+                    .appFont(size: 40).foregroundStyle(.orange)
                 Text(message).font(Theme.Typography.secondary)
                     .multilineTextAlignment(.center).foregroundStyle(.secondary)
                 doneButton

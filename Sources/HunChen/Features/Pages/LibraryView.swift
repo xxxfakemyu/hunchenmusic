@@ -96,22 +96,8 @@ struct LibraryView: View {
 
     private var phonePage: some View {
         ProfileDetailPage() {
-            if phoneLandscape.isOn {
-                HStack(alignment: .top, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 20) {
-                        profileHeroBlock
-                    }
-                    .frame(maxWidth: 360)
-                    VStack(alignment: .leading, spacing: 20) {
-                        libraryShelvesBlock
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(.horizontal, 8)
-            } else {
-                profileHeroBlock
-                libraryShelvesBlock
-            }
+            PlatformLibraryHub()
+                .padding(.horizontal, 16)
             PlayerClearanceSpacer()
         }
     }
@@ -155,7 +141,7 @@ struct LibraryView: View {
                     Spacer()
                     Button { showNewPlaylist = true } label: {
                         Image(systemName: "plus")
-                            .font(.system(size: 13, weight: .semibold))
+                            .appFont(size: 13, weight: .semibold)
                             .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
@@ -271,21 +257,21 @@ struct LibraryView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "person.crop.circle.badge.plus")
-                                .font(.system(size: 32))
+                                .appFont(size: 32)
                                 .foregroundStyle(Theme.accent)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("登录\(account.provider.name)")
-                                    .font(.headline)
+                                    .appFont(size: 17, weight: .semibold)
                                     .foregroundStyle(.primary)
                                 Text("同步我喜欢的音乐、歌单与收藏")
-                                    .font(.caption)
+                                    .appFont(size: 12)
                                     .foregroundStyle(.secondary)
                             }
                         }
                         .padding(.vertical, 6)
                     }
                     guestProfileShortcuts
-                        .font(.system(size: 16, weight: .semibold))
+                        .appFont(size: 16, weight: .semibold)
                         .buttonStyle(.pressable)
                         .listRowSeparator(.hidden)
                 }
@@ -320,7 +306,7 @@ struct LibraryView: View {
                                 showNewPlaylist = true
                             } label: {
                                 Image(systemName: "plus")
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .appFont(size: 13, weight: .semibold)
                             }
                             .accessibilityLabel("新建歌单")
                             .disabled(!account.provider.supports(.playlistCreation))
@@ -460,10 +446,10 @@ struct LibraryView: View {
                             }
                         }
                     }
-                    .font(.caption)
+                    .appFont(size: 12)
                 }
             }
-            .font(.system(size: 13))
+            .appFont(size: 13)
             .foregroundStyle(.secondary)
         } actions: {
             profileActions

@@ -72,7 +72,7 @@ struct MusicAccountsSection: View {
                 ZStack {
                     Circle().fill(.quaternary.opacity(0.5))
                     Text(String(item.nickname.prefix(1)))
-                        .font(.system(size: 28, weight: .semibold))
+                        .appFont(size: 28, weight: .semibold)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -82,15 +82,15 @@ struct MusicAccountsSection: View {
             .overlay(alignment: .bottomTrailing) {
                 if isCurrent {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 20))
+                        .appFont(size: 20)
                         .foregroundStyle(.white, Theme.accent)
                 }
             }
             .padding(.top, 4)
-            Text(item.nickname).font(.subheadline.weight(.semibold)).lineLimit(1)
-            Text(item.provider.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(item.nickname).appFont(size: 15, weight: .semibold).lineLimit(1)
+            Text(item.provider.name).appFont(size: 12).foregroundStyle(.secondary).lineLimit(1)
             Text(membershipTitle(item))
-                .font(.caption)
+                .appFont(size: 12)
                 .foregroundStyle(item.membership?.membership.isMember == true ? Theme.accent : .secondary)
                 .lineLimit(1)
         }
@@ -104,7 +104,7 @@ struct MusicAccountsSection: View {
         }
         .overlay(alignment: .topTrailing) {
             Button(role: .destructive) { presentation.pendingRemoval = item } label: {
-                Image(systemName: "minus.circle.fill").font(.system(size: 18)).foregroundStyle(.secondary)
+                Image(systemName: "minus.circle.fill").appFont(size: 18).foregroundStyle(.secondary)
             }
             .buttonStyle(.borderless)
             .padding(8)
@@ -137,7 +137,7 @@ struct MusicAccountsSection: View {
             ZStack {
                 Circle().strokeBorder(.secondary.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                 Image(systemName: "person.fill")
-                    .font(.system(size: 28))
+                    .appFont(size: 28)
                     .foregroundStyle(.tertiary)
             }
             .frame(width: 72, height: 72)
@@ -145,15 +145,15 @@ struct MusicAccountsSection: View {
             .overlay(alignment: .bottomTrailing) {
                 if isCurrent {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 20))
+                        .appFont(size: 20)
                         .foregroundStyle(.white, Theme.accent)
                 }
             }
             .padding(.top, 4)
-            Text(isCurrent ? "游客" : "未登录").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
-            Text(provider.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(isCurrent ? "游客" : "未登录").appFont(size: 15, weight: .semibold).foregroundStyle(.secondary).lineLimit(1)
+            Text(provider.name).appFont(size: 12).foregroundStyle(.secondary).lineLimit(1)
             Button("登录") { presentation.addingProvider = provider }
-                .font(.caption.weight(.semibold))
+                .appFont(size: 12, weight: .semibold)
                 .foregroundStyle(Theme.accent)
                 .buttonStyle(.borderless)
                 .lineLimit(1)

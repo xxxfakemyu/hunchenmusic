@@ -8,7 +8,7 @@ import AppKit
 struct DisclosureChevron: View {
     var body: some View {
         Image(systemName: "chevron.right")
-            .font(.system(size: 13, weight: .semibold))
+            .appFont(size: 13, weight: .semibold)
             .foregroundStyle(Theme.accent)
             .accessibilityHidden(true)
     }
@@ -155,7 +155,7 @@ struct PlayCountBadge: View {
     var body: some View {
         HStack(spacing: Theme.Spacing.tight) {
             Image(systemName: "play.fill")
-                .font(.system(size: 8, weight: .bold))
+                .appFont(size: 8, weight: .bold)
             Text(Formatters.playCount(count))
                 .font(Theme.Typography.badge.weight(.semibold))
         }
@@ -192,7 +192,7 @@ struct PlayOverlayButton: View {
         #if os(macOS)
         Button(action: action) {
             Image(systemName: "play.fill")
-                .font(.system(size: size * 0.38, weight: .bold))
+                .appFont(size: size * 0.38, weight: .bold)
                 .foregroundStyle(.white)
                 .frame(width: size, height: size)
                 .background(Theme.accent.opacity(0.92), in: Circle())

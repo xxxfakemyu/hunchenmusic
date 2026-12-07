@@ -308,7 +308,11 @@ private struct StandardHomeView: View {
     }
 
     private var homeBody: some View {
-        loadedBody
+        VStack(alignment: .leading, spacing: 18) {
+            HomePlatformRecommendationCards()
+                .padding(.horizontal, 16)
+            loadedBody
+        }
     }
 
     /// Changes only when the account or the presence of liked songs changes,
@@ -731,7 +735,7 @@ struct FeatureCard: View {
                         .foregroundStyle(.white.opacity(0.85))
                 } else if showsIcon {
                     Image(systemName: icon)
-                        .font(.system(size: showsCollage ? 15 : 21, weight: .semibold))
+                        .appFont(size: showsCollage ? 15 : 21, weight: .semibold)
                         .foregroundStyle(usesLightForeground ? Color.white : Theme.LikedMusic.accent(colorScheme))
                         .frame(width: showsCollage ? 28 : 46, height: showsCollage ? 28 : 46)
                         .background(usesLightForeground ? Color.white.opacity(0.20) : Theme.LikedMusic.accent(colorScheme).opacity(0.12), in: Circle())

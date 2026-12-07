@@ -118,7 +118,7 @@ private struct DockedPlayerBar: View {
                                         showsPlaybackControls: true, showsPlaybackPanels: !showsPanelControls)
             } else {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 22, weight: .medium))
+                    .appFont(size: 22, weight: .medium)
                     .frame(width: 44, height: 44)
                     .accessibilityHidden(true)
             }
@@ -187,7 +187,7 @@ struct PlayerIconButton: View {
                 } else {
                     Image(systemName: icon)
                         .modifier(PlayerSymbolTransition(symbol: icon))
-                        .font(.system(size: size, weight: .medium))
+                        .appFont(size: size, weight: .medium)
                         .foregroundStyle(isActive ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.primary))
                 }
             }
@@ -229,7 +229,7 @@ struct PlayerHeartIcon: View {
                 .foregroundStyle(Color(red: 1, green: 59 / 255.0, blue: 48 / 255.0))
                 .opacity(liked ? 1 : 0)
         }
-        .font(.system(size: size, weight: .regular))
+        .appFont(size: size, weight: .regular)
         .foregroundStyle(tint)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: liked)
         .modifier(PlayerSymbolBounce(trigger: feedbackTrigger))
@@ -323,7 +323,7 @@ struct PlayerVolumeIcon: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size))
+            .appFont(size: size)
             .modifier(PlayerSymbolTransition(symbol: symbol))
             .frame(width: 22)
             .accessibilityHidden(true)
@@ -511,7 +511,7 @@ struct PlayerTransportButton: View {
         Button(action: action) {
             Image(systemName: icon)
                 .modifier(PlayerSymbolTransition(symbol: icon))
-                .font(.system(size: size, weight: .semibold))
+                .appFont(size: size, weight: .semibold)
                 .foregroundStyle(tint)
                 .frame(width: width, height: height)
                 .background {
@@ -546,7 +546,7 @@ struct PlayerPlayPauseButton: View {
                     ProgressView().tint(tint)
                 } else {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: size, weight: .semibold))
+                        .appFont(size: size, weight: .semibold)
                         .modifier(PlayerSymbolTransition(symbol: isPlaying ? "pause.fill" : "play.fill"))
                 }
             }

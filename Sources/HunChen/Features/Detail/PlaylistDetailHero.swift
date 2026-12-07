@@ -54,7 +54,7 @@ struct PlaylistSearchBar: View {
     var body: some View {
         HStack(spacing: Theme.Spacing.small) {
             Image(systemName: "magnifyingglass")
-                .font(.title3)
+                .appFont(size: 20)
             PlaylistInlineSearchField(text: $text, isFocused: $isFocused,
                                       placeholder: placeholder)
         }
@@ -283,7 +283,7 @@ struct PlaylistPrimaryActions<More: View>: View {
                             CollectionStarIcon(isSelected: isSaved)
                         }
                     }
-                        .font(.title2.weight(.semibold))
+                        .appFont(size: 22, weight: .semibold)
                         .frame(width: PlaylistActionMetrics.height, height: PlaylistActionMetrics.height)
                         .compatGlass(interactive: true, in: Circle())
                         // The legacy glass background does not participate in hit testing.
@@ -331,7 +331,7 @@ struct PlaylistMoreLabel: View {
 
     var body: some View {
         Image(systemName: icon)
-            .font(.title2.weight(.semibold))
+            .appFont(size: 22, weight: .semibold)
             .frame(width: PlaylistActionMetrics.height, height: PlaylistActionMetrics.height)
             #if os(macOS)
             // Let Menu own mouse tracking across the whole visible control.

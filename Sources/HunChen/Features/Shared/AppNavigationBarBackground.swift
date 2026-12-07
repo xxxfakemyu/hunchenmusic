@@ -71,7 +71,7 @@ private struct AppRootNavigationTitle: ViewModifier {
                 if compactWindowLayout && !player.showNowPlaying {
                     ToolbarItem(placement: .principal) {
                         Text(title)
-                            .font(.headline)
+                            .appFont(size: 17, weight: .semibold)
                             .accessibilityAddTraits(.isHeader)
                     }
                 }

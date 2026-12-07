@@ -77,7 +77,7 @@ struct SidebarView: View {
                                 showNewPlaylist = true
                             } label: {
                                 Image(systemName: "plus")
-                                    .font(.system(size: 16, weight: .medium))
+                                    .appFont(size: 16, weight: .medium)
                                     .frame(width: SidebarLayout.hitSize, height: SidebarLayout.hitSize)
                                     .contentShape(Rectangle())
                             }
@@ -223,7 +223,7 @@ struct SidebarView: View {
                 Spacer(minLength: 0)
                 if isCurrent {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 13, weight: .semibold))
+                        .appFont(size: 13, weight: .semibold)
                         .foregroundStyle(Theme.accent)
                 }
             }
@@ -272,7 +272,7 @@ struct SidebarView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(identity.provider.name)
-                        .font(.system(size: identityTextSize, weight: .semibold))
+                        .appFont(size: identityTextSize, weight: .semibold)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -310,7 +310,7 @@ struct SidebarView: View {
                         }
                     }
                 }
-                .font(.caption)
+                .appFont(size: 12)
             }
         }
     }
@@ -321,7 +321,7 @@ struct SidebarView: View {
             ZStack {
                 Circle().strokeBorder(.secondary.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 Image(systemName: "person.fill")
-                    .font(.system(size: 17))
+                    .appFont(size: 17)
                     .foregroundStyle(.tertiary)
             }
             .frame(width: 40, height: 40)
@@ -330,7 +330,7 @@ struct SidebarView: View {
                 ZStack {
                     Circle().fill(.quaternary.opacity(0.5))
                     Text(String(identity.nickname.prefix(1)))
-                        .font(.system(size: 16, weight: .semibold))
+                        .appFont(size: 16, weight: .semibold)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -372,7 +372,7 @@ struct SidebarView: View {
 
     private var settingsIcon: some View {
         Image(systemName: "gearshape")
-            .font(.system(size: 16))
+            .appFont(size: 16)
             // Half a turn lands the symmetric gear back on its resting outline.
             .rotationEffect(.degrees(gearTurns * 180))
             .animation(.spring(response: 0.55, dampingFraction: 0.8), value: gearTurns)
@@ -382,7 +382,7 @@ struct SidebarView: View {
 
     private func sectionTitle(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.system(size: sectionTextSize, weight: .bold))
+            .appFont(size: sectionTextSize, weight: .bold)
             .foregroundStyle(.primary)
             .accessibilityAddTraits(.isHeader)
     }
@@ -505,7 +505,7 @@ private struct SidebarRow<Icon: View>: View {
                     .scaleEffect(iconBounce)
                     .accessibilityHidden(true)
                 title
-                    .font(.system(size: textSize))
+                    .appFont(size: textSize)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
             }

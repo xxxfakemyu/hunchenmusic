@@ -21,12 +21,12 @@ struct CurrentPlaybackDeviceButton: View {
         HStack(spacing: 8) {
             Image(systemName: deviceSymbol)
                 .frame(width: 24)
-                .font(.system(size: 19, weight: .medium))
+                .appFont(size: 19, weight: .medium)
                 // Balance visible gaps beside the wider transport glyphs.
                 .offset(x: showsName ? 0 : 4)
             if showsName {
                 Text(deviceName)
-                    .font(.system(size: 13, weight: .medium))
+                    .appFont(size: 13, weight: .medium)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -243,7 +243,7 @@ private struct OutputDevicePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("输出设备")
-                .font(.system(size: 13, weight: .semibold))
+                .appFont(size: 13, weight: .semibold)
                 .padding(.horizontal, 14)
                 .padding(.top, 12)
                 .padding(.bottom, 6)
@@ -268,7 +268,7 @@ private struct OutputDevicePanel: View {
                 }
                 if section.group == .airPlay, section.devices.isEmpty {
                     Text("AirPlay 音箱需先在控制中心或“声音”设置中选择一次，才会出现在这里")
-                        .font(.system(size: 11))
+                        .appFont(size: 11)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 14)
@@ -303,7 +303,7 @@ private struct OutputDevicePanel: View {
 
     private func sectionHeader(_ group: AudioOutputGroup) -> some View {
         Text(group.title)
-            .font(.system(size: 11, weight: .semibold))
+            .appFont(size: 11, weight: .semibold)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 14)
             .padding(.top, 8)
@@ -323,7 +323,7 @@ private struct OutputDevicePanel: View {
                         .fill(isSelected ? AnyShapeStyle(Theme.accent)
                                          : AnyShapeStyle(Color.primary.opacity(0.1)))
                     Image(systemName: symbol)
-                        .font(.system(size: 12, weight: .medium))
+                        .appFont(size: 12, weight: .medium)
                         .foregroundStyle(isSelected ? AnyShapeStyle(.white)
                                                     : AnyShapeStyle(.primary))
                 }
@@ -331,11 +331,11 @@ private struct OutputDevicePanel: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     title
-                        .font(.system(size: 13))
+                        .appFont(size: 13)
                         .lineLimit(1)
                     if let subtitle {
                         subtitle
-                            .font(.system(size: 11))
+                            .appFont(size: 11)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -345,7 +345,7 @@ private struct OutputDevicePanel: View {
 
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .semibold))
+                        .appFont(size: 11, weight: .semibold)
                         .foregroundStyle(Theme.accent)
                 }
             }
@@ -359,7 +359,7 @@ private struct OutputDevicePanel: View {
                  action: { pick(.soundSettings) }) {
             HStack {
                 Text("声音设置…")
-                    .font(.system(size: 13))
+                    .appFont(size: 13)
                 Spacer()
             }
         }
@@ -531,11 +531,11 @@ struct CurrentPlaybackDeviceButton: View {
             HStack(spacing: 8) {
                 Image(systemName: controller.isRoutedAway ? "hifispeaker" : "laptopcomputer")
                     .frame(width: 24)
-                    .font(.system(size: 19, weight: .medium))
+                    .appFont(size: 19, weight: .medium)
                     .offset(x: showsName ? 0 : 4)
                 if showsName {
                     Text(controller.currentDisplayName)
-                        .font(.system(size: 13, weight: .medium))
+                        .appFont(size: 13, weight: .medium)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }

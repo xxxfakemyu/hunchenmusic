@@ -94,7 +94,7 @@ struct NeteaseLoginSheet: View {
                         switch phase {
                         case .expired:
                             Image(systemName: "arrow.clockwise.circle.fill")
-                                .font(.system(size: 34))
+                                .appFont(size: 34)
                                 .foregroundStyle(Theme.accent)
                             Text("二维码已失效")
                                 .font(Theme.Typography.caption.weight(.medium))
@@ -106,7 +106,7 @@ struct NeteaseLoginSheet: View {
                             .controlSize(.small)
                         case .scanned(let nickname):
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 34))
+                                .appFont(size: 34)
                                 .foregroundStyle(.green)
                             Text("已扫码")
                                 .font(Theme.Typography.body.weight(.semibold))

@@ -764,9 +764,9 @@ struct NowPlayingView: View {
             } else {
                 VStack(spacing: Theme.Spacing.control) {
                     Image(systemName: "quote.bubble")
-                        .font(.system(size: 32, weight: .light))
+                        .appFont(size: 32, weight: .light)
                     Text("暂无歌词")
-                        .font(.subheadline)
+                        .appFont(size: 15)
                 }
                 .foregroundStyle(.white.opacity(0.5))
             }
@@ -1045,7 +1045,7 @@ struct NowPlayingView: View {
                         .frame(width: 28, height: 20)
                 } else {
                     Image(systemName: icon)
-                        .font(.system(size: 20, weight: .medium))
+                        .appFont(size: 20, weight: .medium)
                 }
             }
                 .foregroundStyle(.white.opacity(selected ? 1 : 0.65))
@@ -1104,7 +1104,7 @@ struct NowPlayingView: View {
     private func volumeControl(rowHeight: CGFloat,
                                trackHeight: CGFloat = NowPlayingSliderStyle.trackHeight) -> some View {
         HStack(spacing: Theme.Spacing.control) {
-            Image(systemName: "speaker.fill").font(.system(size: 13))
+            Image(systemName: "speaker.fill").appFont(size: 13)
             #if os(iOS) && !targetEnvironment(simulator)
             IOSSystemVolumeSlider(trackHeight: trackHeight, showsLevelIcon: true).frame(height: rowHeight)
             #else
@@ -1188,7 +1188,7 @@ struct NowPlayingView: View {
                 .fill(.white.opacity(0.06))
                 .overlay(
                     Image(systemName: "music.note")
-                        .font(.system(size: 48, weight: .light))
+                        .appFont(size: 48, weight: .light)
                         .foregroundStyle(.white.opacity(0.3))
                 )
             if let artworkImage {
@@ -1215,10 +1215,10 @@ struct NowPlayingView: View {
         } else if player.lyrics?.isInstrumental == true {
             VStack(spacing: 10) {
                 Image(systemName: "music.quarternote.3")
-                    .font(.system(size: 36, weight: .light))
+                    .appFont(size: 36, weight: .light)
                     .foregroundStyle(.white.opacity(0.4))
                 Text("纯音乐，请欣赏")
-                    .font(.system(size: 15))
+                    .appFont(size: 15)
                     .foregroundStyle(.white.opacity(0.6))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1648,7 +1648,7 @@ struct NowPlayingTrackMoreMenu: View {
         #else
         VStack(alignment: .leading, spacing: 10) {
             Text("歌词时间调节")
-                .font(.caption)
+                .appFont(size: 12)
                 .foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 timingButton("-0.2s", symbol: "arrow.left") {
@@ -1672,10 +1672,10 @@ struct NowPlayingTrackMoreMenu: View {
         Button(action: action) {
             VStack(spacing: 7) {
                 Image(systemName: symbol)
-                    .font(.system(size: 21, weight: .medium))
+                    .appFont(size: 21, weight: .medium)
                     .frame(height: 25)
                 Text(title)
-                    .font(.system(size: 11))
+                    .appFont(size: 11)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
@@ -1718,7 +1718,7 @@ struct NowPlayingTrackMoreMenu: View {
     private func lyricsTimingLabel(_ title: String, image: String) -> some View {
         Label {
             Text(title)
-                .font(.system(size: 12))
+                .appFont(size: 12)
         } icon: {
             Image(image)
                 .renderingMode(.template)

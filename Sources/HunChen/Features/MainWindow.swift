@@ -892,7 +892,7 @@ struct ToastView: View {
 
     var body: some View {
         Text(toast.message)
-            .font(.system(size: 12.5, weight: .medium))
+            .appFont(size: 12.5, weight: .medium)
             .padding(.horizontal, 16)
             .padding(.vertical, 9)
             .compatGlass(in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -972,10 +972,10 @@ struct SidebarDestinationView: View {
     private var loginPrompt: some View {
         VStack(spacing: 16) {
             Image(systemName: "heart.circle")
-                .font(.system(size: 48))
+                .appFont(size: 48)
                 .foregroundStyle(.tertiary)
             Text("登录后查看你喜欢的音乐")
-                .font(.headline)
+                .appFont(size: 17, weight: .semibold)
             Button("登录") { openLogin() }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)

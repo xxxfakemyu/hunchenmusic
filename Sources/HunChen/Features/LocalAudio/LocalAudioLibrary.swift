@@ -145,10 +145,10 @@ struct LocalAudioView: View {
             if store.tracks.isEmpty {
                 Section {
                     VStack(spacing: 8) {
-                        Image(systemName: "music.note.list").font(.title2)
-                        Text("还没有本地歌").font(.headline)
+                        Image(systemName: "music.note.list").appFont(size: 22)
+                        Text("还没有本地歌").appFont(size: 17, weight: .semibold)
                         Text("点右上角加号，从「文件」里挑 mp3 / m4a / flac / wav")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .appFont(size: 12).foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
@@ -178,13 +178,13 @@ struct LocalAudioView: View {
 
             if let current = player.current {
                 Section("正在播") {
-                    Text(current.title).font(.headline)
+                    Text(current.title).appFont(size: 17, weight: .semibold)
                     Slider(value: Binding(get: { player.progress },
                                           set: { player.seek(to: $0) }), in: 0...1)
                     HStack {
-                        Text(time(player.progress * player.duration)).font(.caption).monospacedDigit()
+                        Text(time(player.progress * player.duration)).appFont(size: 12).monospacedDigit()
                         Spacer()
-                        Text(time(player.duration)).font(.caption).monospacedDigit()
+                        Text(time(player.duration)).appFont(size: 12).monospacedDigit()
                     }
                     Toggle("单曲循环", isOn: Binding(get: { player.loops },
                                                   set: { player.setLoops($0) }))

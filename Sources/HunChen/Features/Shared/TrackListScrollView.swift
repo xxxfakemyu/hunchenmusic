@@ -408,7 +408,7 @@ struct MusicLibraryHeaderLayout<Eyebrow: View, Metadata: View, Actions: View>: V
             if let icon {
                 Color.black.opacity(0.18)
                 Image(systemName: icon)
-                    .font(.system(size: 44))
+                    .appFont(size: 44)
                     .foregroundStyle(.white.opacity(0.6))
             }
         }
@@ -558,7 +558,7 @@ struct MusicLibraryCardLoadingView: View {
 struct MusicLibraryMoreLabel: View {
     var body: some View {
         Image(systemName: "ellipsis")
-            .font(.system(size: 22, weight: .medium))
+            .appFont(size: 22, weight: .medium)
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
             .accessibilityLabel("更多操作")

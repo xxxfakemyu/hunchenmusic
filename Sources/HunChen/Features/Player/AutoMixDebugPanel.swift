@@ -174,7 +174,7 @@ struct AutoMixDebugPanel: View {
                             showAllCandidates.toggle()
                         }
                         .buttonStyle(.plain)
-                        .font(.caption2)
+                        .appFont(size: 11)
                         .foregroundStyle(.tertiary)
                     }
                     Text(verbatim: "tempo / key / style / energy are 0–1 and only sort "
@@ -644,7 +644,7 @@ private struct DebugRow: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { copied = false }
             }
             .buttonStyle(.plain)
-            .font(.caption2)
+            .appFont(size: 11)
             .foregroundStyle(.tertiary)
         }
     }

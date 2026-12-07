@@ -40,7 +40,7 @@ struct ListeningModeTile: View {
                         .accessibilityHidden(true)
 
                         Text(title)
-                            .font(.subheadline.weight(.semibold))
+                            .appFont(size: 15, weight: .semibold)
                             .foregroundStyle(isSelected ? Color.white : .primary)
                             .multilineTextAlignment(.center)
                             .lineLimit(2)

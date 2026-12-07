@@ -39,7 +39,7 @@ private struct AboutHeader: View {
                 .frame(width: 72, height: 72)
                 .accessibilityHidden(true)
             Text(info.name)
-                .font(.title2.bold())
+                .appFont(size: 22, weight: .bold)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
@@ -61,7 +61,7 @@ private struct AppIconImage: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         } else {
             Image(systemName: "music.note")
-                .font(.system(size: 40, weight: .semibold))
+                .appFont(size: 40, weight: .semibold)
                 .foregroundStyle(.tint)
         }
         #endif
@@ -94,13 +94,13 @@ private struct AboutLinkRow: View {
                 Spacer(minLength: 8)
                 if let detail {
                     Text(detail)
-                        .font(.subheadline)
+                        .appFont(size: 15)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
                 Image(systemName: "arrow.up.right")
-                    .font(.caption)
+                    .appFont(size: 12)
                     .foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
@@ -171,12 +171,12 @@ struct OpenSourceLicensesView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                     Text(license)
-                        .font(.caption)
+                        .appFont(size: 12)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.caption)
+                    .appFont(size: 12)
                     .foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
@@ -203,14 +203,14 @@ private struct ProjectRow: View {
                 Text(verbatim: entry.name)
                 if let license = entry.license {
                     Text(LocalizedStringKey(license))
-                        .font(.caption)
+                        .appFont(size: 12)
                         .foregroundStyle(.secondary)
                 }
             }
             Spacer()
             if showsArrow {
                 Image(systemName: "arrow.up.right")
-                    .font(.caption)
+                    .appFont(size: 12)
                     .foregroundStyle(.tertiary)
             }
         }

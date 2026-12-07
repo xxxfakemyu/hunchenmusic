@@ -16,7 +16,7 @@ struct PlaybackHandoffList: View {
                     if let session = record.payload {
                         HStack(spacing: Theme.Spacing.small) {
                             Image(systemName: record.deviceSymbolName)
-                                .font(.system(size: 13, weight: .medium))
+                                .appFont(size: 13, weight: .medium)
                                 .foregroundStyle(Theme.accent)
                                 .frame(width: 28, height: 28)
                                 .background(Theme.accent.opacity(0.12), in: Circle())

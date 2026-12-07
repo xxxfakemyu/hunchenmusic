@@ -117,10 +117,10 @@ struct GlassTabBar: View {
         let isSelected = selection == item.tab
         return VStack(spacing: 3) {
             Image(systemName: item.icon)
-                .font(.system(size: 23, weight: .semibold))
+                .appFont(size: 23, weight: .semibold)
                 .symbolVariant(.fill)
             Text(item.title)
-                .font(.system(size: 10, weight: .semibold))
+                .appFont(size: 10, weight: .semibold)
         }
         .foregroundStyle(isSelected
                          ? AnyShapeStyle(Theme.accent)
@@ -258,14 +258,14 @@ struct IOSMiniPlayerBar: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(player.currentTrack?.name ?? String(localized: "未在播放"))
-                    .font(.subheadline.weight(.semibold))
+                    .appFont(size: 15, weight: .semibold)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
                 // The compact inline accessory has room for the title only.
                 if !presentation.isInline {
                     Text(player.currentTrack?.artistNames ?? "HunChen")
-                        .font(.caption)
+                        .appFont(size: 12)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }

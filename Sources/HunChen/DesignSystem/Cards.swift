@@ -171,7 +171,7 @@ struct ErrorStateView: View {
     var body: some View {
         VStack(spacing: Theme.Spacing.component) {
             Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 40))
+                .appFont(size: 40)
                 .foregroundStyle(.tertiary)
             VStack(spacing: Theme.Spacing.small) {
                 Text("加载失败").font(Theme.Typography.cardTitle)
@@ -202,7 +202,7 @@ struct HomeLoginPrompt: View {
     var body: some View {
         VStack(spacing: Theme.Spacing.control) {
             Image(systemName: expired ? "person.crop.circle.badge.exclamationmark" : "person.crop.circle")
-                .font(.system(size: 32))
+                .appFont(size: 32)
                 .foregroundStyle(.tertiary)
             Text(expired ? String(localized: "\(account.provider.name)登录已失效") : String(localized: "登录\(account.provider.name)后查看"))
                 .font(Theme.Typography.cardTitle)
@@ -230,7 +230,7 @@ struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: Theme.Spacing.component) {
             Image(systemName: icon)
-                .font(.system(size: 40))
+                .appFont(size: 40)
                 .foregroundStyle(.tertiary)
             VStack(spacing: Theme.Spacing.small) {
                 Text(title)

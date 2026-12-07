@@ -395,7 +395,7 @@ extension CachedAsyncImage where Placeholder == AnyView {
                 ZStack {
                     Rectangle().fill(.quaternary.opacity(0.5))
                     Image(systemName: "music.note")
-                        .font(.system(size: 20, weight: .medium))
+                        .appFont(size: 20, weight: .medium)
                         .foregroundStyle(.quaternary)
                 }
             )

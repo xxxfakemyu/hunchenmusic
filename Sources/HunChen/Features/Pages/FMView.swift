@@ -131,7 +131,7 @@ struct FMView: View {
                 player.fmTrash()
             } label: {
                 Image(systemName: "trash")
-                    .font(.system(size: 17, weight: .medium))
+                    .appFont(size: 17, weight: .medium)
                     .foregroundStyle(.secondary)
                     .frame(width: 48, height: 48)
                     .background(.primary.opacity(0.06), in: Circle())
@@ -151,7 +151,7 @@ struct FMView: View {
                         ProgressView().tint(.white)
                     } else {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 24, weight: .bold))
+                            .appFont(size: 24, weight: .bold)
                             .foregroundStyle(.white)
                             .modifier(PlayerSymbolTransition(symbol: player.isPlaying ? "pause.fill" : "play.fill"))
                     }
@@ -163,7 +163,7 @@ struct FMView: View {
                 player.fmNext()
             } label: {
                 Image(systemName: "forward.fill")
-                    .font(.system(size: 17, weight: .medium))
+                    .appFont(size: 17, weight: .medium)
                     .foregroundStyle(.secondary)
                     .frame(width: 48, height: 48)
                     .background(.primary.opacity(0.06), in: Circle())
@@ -182,7 +182,7 @@ struct FMView: View {
     private var loginPrompt: some View {
         VStack(spacing: Theme.Spacing.component) {
             Image(systemName: "wave.3.right.circle")
-                .font(.system(size: 52, weight: .light))
+                .appFont(size: 52, weight: .light)
                 .foregroundStyle(.tertiary)
             Text("登录后开启私人漫游")
                 .font(Theme.Typography.cardTitle)

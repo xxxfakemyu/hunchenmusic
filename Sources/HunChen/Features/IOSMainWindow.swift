@@ -833,6 +833,7 @@ public struct IOSMainWindow: View {
             .modifier(MeteredDownloadAlert(enabled: !player.showNowPlaying))
             .environmentObject(player)
             .environmentObject(account)
+            .environment(\.appFontName, uiStyle.fontName)
         .onChange(of: account.sessionRevision) { _ in
             homePath = []; searchPath = []; libraryPath = []; iPadPath = []
         }
@@ -842,7 +843,7 @@ public struct IOSMainWindow: View {
             .tint(Theme.accent)
             .preferredColorScheme(settings.appearance.colorScheme)
             // 换风格/换色时整套界面重建一次，强调色和圆角立刻生效。
-            .id(uiStyle.styleRaw + uiStyle.accentHex + String(uiStyle.cardCorner))
+            .id(uiStyle.styleRaw + uiStyle.accentHex + String(uiStyle.cardCorner) + uiStyle.fontName)
             .environment(\.openLogin, { showLogin = true })
             .environment(\.openDestination, openDestination)
             .modifier(PlaybackLifecycle())
@@ -1086,7 +1087,7 @@ public struct IOSMainWindow: View {
                     else { withAnimation { selectedTab = item.tab } }
                 } label: {
                     Image(systemName: item.icon)
-                        .font(.system(size: 20, weight: .semibold))
+                        .appFont(size: 20, weight: .semibold)
                         .foregroundStyle(selectedTab == item.tab
                                          ? AnyShapeStyle(Theme.accent)
                                          : AnyShapeStyle(Color.primary.opacity(0.75)))

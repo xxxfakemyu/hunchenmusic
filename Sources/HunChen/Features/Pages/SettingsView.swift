@@ -294,12 +294,12 @@ private struct AccentPresetGrid: View {
                             .overlay {
                                 if uiStyle.accentHex.uppercased() == preset.hex.uppercased() {
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: 12, weight: .bold))
+                                        .appFont(size: 12, weight: .bold)
                                         .foregroundStyle(.white)
                                 }
                             }
                         Text(preset.name)
-                            .font(.system(size: 10))
+                            .appFont(size: 10)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }

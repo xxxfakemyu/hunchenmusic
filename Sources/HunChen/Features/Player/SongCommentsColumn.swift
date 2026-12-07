@@ -187,7 +187,7 @@ struct SongCommentsColumn: View {
                         HStack(spacing: Theme.Spacing.tight) {
                             Text(comment.likedCount.formatted()).font(Theme.Typography.caption)
                             Image(systemName: comment.liked ? "hand.thumbsup.fill" : "hand.thumbsup")
-                                .font(.system(size: 14))
+                                .appFont(size: 14)
                         }
                         .foregroundStyle(.white.opacity(comment.liked ? 1 : 0.5))
                         .frame(minWidth: 44, minHeight: 34)
@@ -218,7 +218,7 @@ struct SongCommentsColumn: View {
                     isComposing = true
                 }
                 .disabled(account.provider != .netease)
-                .font(.system(size: 12, weight: .medium))
+                .appFont(size: 12, weight: .medium)
                 .foregroundStyle(.white.opacity(0.5))
                 .buttonStyle(.plain)
             }
@@ -281,7 +281,7 @@ struct SongCommentsColumn: View {
                     } label: {
                         Group {
                             if model.isSubmitting { ProgressView().tint(.white) }
-                            else { Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold)) }
+                            else { Image(systemName: "arrow.up").appFont(size: 17, weight: .bold) }
                         }
                         .frame(width: 42, height: 42)
                         .background(.white.opacity(0.15), in: Circle())

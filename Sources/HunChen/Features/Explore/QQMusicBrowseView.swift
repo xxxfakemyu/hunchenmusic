@@ -31,15 +31,15 @@ struct QQMusicBrowseView: View {
                     }
                 }
                 if !versions.isEmpty {
-                    Text("其他版本").font(.headline)
+                    Text("其他版本").appFont(size: 17, weight: .semibold)
                     MusicTrackPanel(tracks: versions, scrollsHorizontally: false)
                 }
                 if !tracks.isEmpty {
-                    if case .songRelated = kind { Text("相似歌曲").font(.headline) }
+                    if case .songRelated = kind { Text("相似歌曲").appFont(size: 17, weight: .semibold) }
                     MusicTrackPanel(tracks: tracks, scrollsHorizontally: false)
                 }
                 if !playlists.isEmpty {
-                    if case .songRelated = kind { Text("相关歌单").font(.headline) }
+                    if case .songRelated = kind { Text("相关歌单").appFont(size: 17, weight: .semibold) }
                     CardGrid {
                         ForEach(playlists) { item in
                             Button { openDestination(.playlist(item.id)) } label: {

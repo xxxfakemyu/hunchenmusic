@@ -140,10 +140,22 @@ final class AccountStore: ObservableObject {
         guard libraryRefresh.accepts(ticket), mutation == mutationRevision, authenticatedAccountID == uid,
               authentication == NeteaseClient.shared.authenticationFingerprint else { return }
         userPlaylists = fetchedPlaylists ?? userPlaylists
+        recordPlatformSnapshot()
         if let ids = fetchedLiked, pendingLikes == 0 { likedTrackIDs = Set(ids) }
         success = fetchedPlaylists != nil && fetchedLiked != nil && pendingLikes == 0
         saveSnapshot()
         syncPlaylistContents()
+    }
+
+
+    /// 把当前平台的账号与歌单留一份本地快照，供音乐库/推荐按平台分区展示。
+    private func recordPlatformSnapshot() {
+        PlatformLibrarySnapshotStore.shared.record(
+            provider: provider,
+            nickname: profile?.nickname ?? provider.name,
+            avatarURL: profile?.avatarUrl,
+            playlists: userPlaylists
+        )
     }
 
     private func observeLibraryNetwork() {
@@ -365,6 +377,7 @@ final class AccountStore: ObservableObject {
             try MusicProviderContext.shared.check(ticket)
             guard libraryRefresh.accepts(refresh) else { return }
             userPlaylists = playlists
+            recordPlatformSnapshot()
             if provider == .qq {
                 let favorites = try await PlatformMusicAPI.shared.favorites()
                 try MusicProviderContext.shared.check(ticket)

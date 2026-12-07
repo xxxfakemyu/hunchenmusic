@@ -106,7 +106,7 @@ struct NowPlayingQualityControl: View {
                 Text(title)
                     .lineLimit(1)
             }
-            .font(.system(size: 10.5, weight: .medium))
+            .appFont(size: 10.5, weight: .medium)
             .foregroundStyle(.white.opacity(0.70))
             .padding(.horizontal, 7)
             .frame(height: 21)

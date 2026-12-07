@@ -18,7 +18,7 @@ struct DownloadProgressIcon: View {
                 DownloadSpinningArc()
             }
             Image(systemName: "stop.fill")
-                .font(.system(size: size * 0.4, weight: .semibold))
+                .appFont(size: size * 0.4, weight: .semibold)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -52,14 +52,14 @@ struct DownloadButtonIcon: View {
         ZStack {
             if isComplete && completionVisible {
                 Image(systemName: completedSymbol)
-                    .font(.system(size: symbolSize, weight: .medium))
+                    .appFont(size: symbolSize, weight: .medium)
                     .transition(reduceMotion ? .identity : .scale(scale: 0.35).combined(with: .opacity))
             } else if isActive || isComplete {
                 DownloadProgressIcon(progress: isComplete ? 1 : progress, size: size)
                     .transition(reduceMotion ? .identity : .scale(scale: 0.35).combined(with: .opacity))
             } else {
                 Image(systemName: "arrow.down")
-                    .font(.system(size: symbolSize, weight: .medium))
+                    .appFont(size: symbolSize, weight: .medium)
             }
         }
         .frame(width: size, height: size)

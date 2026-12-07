@@ -22,7 +22,7 @@ struct PlaybackHandoffBanner: View {
         if let record = activeSessionRecord, let session = record.payload {
             HStack(spacing: Theme.Spacing.small) {
                 Image(systemName: record.deviceSymbolName)
-                    .font(.system(size: 13, weight: .medium))
+                    .appFont(size: 13, weight: .medium)
                     .foregroundStyle(Theme.accent)
                     .frame(width: 28, height: 28)
                     .background(Theme.accent.opacity(0.12), in: Circle())
@@ -66,7 +66,7 @@ struct PlaybackHandoffBanner: View {
                     }
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .bold))
+                        .appFont(size: 10, weight: .bold)
                         .foregroundStyle(.secondary)
                         .frame(width: 22, height: 22)
                         .background(Color.primary.opacity(0.06), in: Circle())

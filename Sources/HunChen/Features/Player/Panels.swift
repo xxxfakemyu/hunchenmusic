@@ -43,7 +43,7 @@ struct LyricsPanel: View {
                 player.activePanel = nil
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .semibold))
+                    .appFont(size: 11, weight: .semibold)
                     .foregroundStyle(.secondary)
                     .frame(width: 22, height: 22)
                     .background(.primary.opacity(0.06), in: Circle())
@@ -128,7 +128,7 @@ struct LyricsPanel: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
                 if settings.lyricsAnnotation == .romaji, let romaji = line.romaji {
                     Text(romaji)
-                        .font(.system(size: isActive ? 12 : 11))
+                        .appFont(size: isActive ? 12 : 11)
                         .foregroundStyle(isActive ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                 }
                 LyricText(
@@ -141,7 +141,7 @@ struct LyricsPanel: View {
                 )
                 if settings.showLyricsTranslation, let translation = line.translation {
                     Text(translation)
-                        .font(.system(size: isActive ? 13 : 12))
+                        .appFont(size: isActive ? 13 : 12)
                         .foregroundStyle(isActive ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                 }
             }
@@ -218,7 +218,7 @@ struct QueuePanel: View {
                 player.activePanel = nil
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .semibold))
+                    .appFont(size: 11, weight: .semibold)
                     .foregroundStyle(.secondary)
                     .frame(width: 22, height: 22)
                     .background(.primary.opacity(0.06), in: Circle())
@@ -286,7 +286,7 @@ private struct QueueRow: View {
                         else { player.removeFromUpcoming(track) }
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 9, weight: .semibold))
+                            .appFont(size: 9, weight: .semibold)
                             .foregroundStyle(.tertiary)
                     }
                     .buttonStyle(.pressable)

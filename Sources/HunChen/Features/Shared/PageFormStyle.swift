@@ -88,7 +88,7 @@ private struct PageFormSection: View {
         VStack(alignment: .leading, spacing: 8) {
             if !section.header.isEmpty {
                 VStack(alignment: .leading) { section.header }
-                    .font(.system(size: 13, weight: .semibold))
+                    .appFont(size: 13, weight: .semibold)
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 12)
             }
@@ -166,7 +166,7 @@ private struct PageFormNavigationRowStyle: ButtonStyle {
             configuration.label
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
+                .appFont(size: 11, weight: .semibold)
                 .foregroundStyle(.tertiary)
         }
         .contentShape(Rectangle())
