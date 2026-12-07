@@ -1,68 +1,89 @@
 import SwiftUI
 
-/// 「推荐」手机页：参照截图的纵向结构——
-/// 每个音源一张大推荐卡 → 歌单拼图网格 → 听歌模式格子。
+/// 「推荐」手机页：音源大卡 → 每个平台自己的推荐歌单（横向每屏三张）
+/// → 听歌模式格子。
 struct PhoneRecommendationPage: View {
     @EnvironmentObject private var account: AccountStore
     @Environment(\.openDestination) private var openDestination
     @ObservedObject private var store = PlatformLibrarySnapshotStore.shared
     @ObservedObject private var manager = MusicAccountManager.shared
     private let player = PlayerService.shared
+    @State private var switching: MusicProvider?
 
-    private var playlists: [PlaylistSummary] {
-        let current = store.snapshot(for: account.provider)?.playlists ?? []
-        let source = current.isEmpty ? account.userPlaylists : current
-        return source.filter { !$0.isLikedSongsList }.sorted { $0.trackCount > $1.trackCount }
+    private var providers: [MusicProvider] {
+        let logged = Set(manager.accounts.map(\.provider))
+        return MusicProvider.allCases.filter { logged.contains($0) || store.snapshot(for: $0) != nil }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 26) {
+        VStack(alignment: .leading, spacing: 28) {
             HomePlatformRecommendationCards()
 
-            if !playlists.isEmpty {
-                mosaic
+            ForEach(providers, id: \.rawValue) { provider in
+                playlistSection(provider)
             }
 
             listeningModes
         }
-        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
         .padding(.bottom, 48)
     }
 
-    // MARK: - 歌单拼图
+    // MARK: - 平台推荐歌单
 
-    private var mosaic: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
-                  alignment: .leading, spacing: 12) {
-            ForEach(playlists.prefix(6)) { playlist in
-                Button {
-                    openDestination(.playlist(playlist.id))
-                } label: {
-                    ZStack(alignment: .bottomLeading) {
-                        CachedAsyncImage(url: URL(string: playlist.coverURL ?? "")) {
-                            Color.primary.opacity(0.08)
+    private func playlistSection(_ provider: MusicProvider) -> some View {
+        let recommended = store.snapshot(for: provider)?.recommended ?? []
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Text("\(provider.shortName) · 推荐歌单")
+                    .appFont(size: 19, weight: .bold)
+                if switching == provider { ProgressView().scaleEffect(0.8) }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+
+            if recommended.isEmpty {
+                Text("切到 \(provider.shortName) 刷新一次后显示它的推荐")
+                    .appFont(size: 12)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 16)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(recommended.prefix(12)) { playlist in
+                            Button {
+                                open(playlist, provider: provider)
+                            } label: {
+                                CoverCardBody(coverURL: URL(string: playlist.coverURL ?? ""),
+                                              playlistID: playlist.id,
+                                              title: playlist.name,
+                                              subtitle: playlist.copywriter?.isEmpty == false ? playlist.copywriter! : "\(playlist.playCount) 次播放",
+                                              size: 112,
+                                              cornerRadius: 12)
+                                    .frame(width: 112)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .aspectRatio(contentMode: .fill)
-
-                        LinearGradient(colors: [.clear, .black.opacity(0.72)],
-                                       startPoint: .center, endPoint: .bottom)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(playlist.name)
-                                .appFont(size: 17, weight: .bold)
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                            Text("\(playlist.trackCount) 首歌曲")
-                                .appFont(size: 12)
-                                .foregroundStyle(.white.opacity(0.7))
-                                .lineLimit(1)
-                        }
-                        .padding(12)
                     }
-                    .frame(height: 176)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 2)
                 }
-                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func open(_ playlist: PlaylistSummary, provider: MusicProvider) {
+        if account.provider == provider || provider.canonical == account.provider.canonical {
+            openDestination(.playlist(playlist.id))
+            return
+        }
+        switching = provider
+        Task {
+            await account.changeProvider(provider)
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            await MainActor.run {
+                switching = nil
+                openDestination(.playlist(playlist.id))
             }
         }
     }
@@ -77,12 +98,15 @@ struct PhoneRecommendationPage: View {
                 Text("听歌模式")
                     .appFont(size: 20, weight: .bold)
             }
+            .padding(.horizontal, 16)
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4),
-                      spacing: 10) {
-                ForEach(Self.modes, id: \.title) { mode in
-                    modeTile(mode)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(Self.modes, id: \.title) { mode in
+                        modeTile(mode)
+                    }
                 }
+                .padding(.horizontal, 16)
             }
         }
     }
@@ -95,7 +119,7 @@ struct PhoneRecommendationPage: View {
                 LinearGradient(colors: mode.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
 
                 Image(systemName: mode.symbol)
-                    .font(.system(size: 26, weight: .medium))
+                    .font(.system(size: 24, weight: .medium))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
@@ -104,7 +128,7 @@ struct PhoneRecommendationPage: View {
                     .foregroundStyle(.white)
                     .padding(8)
             }
-            .aspectRatio(1, contentMode: .fit)
+            .frame(width: 84, height: 84)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)

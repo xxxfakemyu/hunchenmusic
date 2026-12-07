@@ -92,6 +92,10 @@ final class HomeDiscoveryModel: ObservableObject {
         }
         guard !Task.isCancelled, request == token, binding == MusicProviderContext.shared.authenticationKey else { return }
         fetchedAt = now
+        if case .playlists(let list)? = contents[.playlists], !list.isEmpty {
+            PlatformLibrarySnapshotStore.shared.recordRecommendations(
+                provider: MusicProviderContext.shared.current, playlists: list)
+        }
     }
 
     private func fallbackPlaylists(needed: Bool, loggedIn: Bool) async -> Content? {

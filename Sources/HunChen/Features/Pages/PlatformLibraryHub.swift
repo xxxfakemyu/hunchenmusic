@@ -109,22 +109,24 @@ struct PlatformLibraryHub: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
-                          alignment: .leading, spacing: 16) {
-                    ForEach(playlists.prefix(6)) { playlist in
-                        Button {
-                            open(playlist, in: provider)
-                        } label: {
-                            CoverCardBody(coverURL: URL(string: playlist.coverURL ?? ""),
-                                          playlistID: playlist.id,
-                                          title: playlist.name,
-                                          subtitle: "\(playlist.trackCount) 首歌曲",
-                                          size: 160,
-                                          cornerRadius: 14)
-                                .environment(\.flexibleCardWidth, true)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(playlists.prefix(9)) { playlist in
+                            Button {
+                                open(playlist, in: provider)
+                            } label: {
+                                CoverCardBody(coverURL: URL(string: playlist.coverURL ?? ""),
+                                              playlistID: playlist.id,
+                                              title: playlist.name,
+                                              subtitle: "\(playlist.trackCount) 首歌曲",
+                                              size: 112,
+                                              cornerRadius: 12)
+                                    .frame(width: 112)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .padding(.vertical, 2)
                 }
             }
         }

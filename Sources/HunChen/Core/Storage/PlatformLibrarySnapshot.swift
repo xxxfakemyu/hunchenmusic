@@ -6,6 +6,7 @@ struct PlatformLibrarySnapshot: Codable {
     var nickname: String
     var avatarURL: String?
     var playlists: [PlaylistSummary]
+    var recommended: [PlaylistSummary]?
     var updatedAt: Date
 
     var provider: MusicProvider? { MusicProvider(rawValue: providerRaw) }
@@ -34,12 +35,23 @@ final class PlatformLibrarySnapshotStore: ObservableObject {
         return MusicProvider.allCases.filter { snapshots[$0.rawValue] != nil }
     }
 
+    func recordRecommendations(provider: MusicProvider, playlists: [PlaylistSummary]) {
+        guard !playlists.isEmpty else { return }
+        loadIfNeeded()
+        var snap = snapshots[provider.rawValue]
+            ?? PlatformLibrarySnapshot(providerRaw: provider.rawValue, nickname: provider.name,
+                                       avatarURL: nil, playlists: [], recommended: nil, updatedAt: .now)
+        snap.recommended = playlists
+        snapshots[provider.rawValue] = snap
+        save()
+    }
+
     func record(provider: MusicProvider, nickname: String, avatarURL: String?, playlists: [PlaylistSummary]) {
         guard !playlists.isEmpty else { return }
         loadIfNeeded()
         var snap = snapshots[provider.rawValue]
             ?? PlatformLibrarySnapshot(providerRaw: provider.rawValue, nickname: nickname,
-                                       avatarURL: avatarURL, playlists: [], updatedAt: .now)
+                                       avatarURL: avatarURL, playlists: [], recommended: nil, updatedAt: .now)
         snap.nickname = nickname
         snap.avatarURL = avatarURL
         snap.playlists = playlists

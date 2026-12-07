@@ -4,6 +4,7 @@ import SwiftUI
 /// 不是某个歌单的名字。
 struct HomePlatformRecommendationCards: View {
     @EnvironmentObject private var account: AccountStore
+    @Environment(\.openDestination) private var openDestination
     @ObservedObject private var store = PlatformLibrarySnapshotStore.shared
     @ObservedObject private var manager = MusicAccountManager.shared
     @State private var switching: MusicProvider?
@@ -33,7 +34,10 @@ struct HomePlatformRecommendationCards: View {
 
     private func card(_ provider: MusicProvider) -> some View {
         Button {
-            guard account.provider != provider else { return }
+            if account.provider == provider || provider.canonical == account.provider.canonical {
+                openDestination(.homeRecommendation(.discovery(.playlists)))
+                return
+            }
             switching = provider
             Task {
                 await account.changeProvider(provider)
