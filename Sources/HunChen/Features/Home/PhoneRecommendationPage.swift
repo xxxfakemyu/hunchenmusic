@@ -42,7 +42,8 @@ struct PhoneRecommendationPage: View {
                         .padding(.horizontal, 16)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 12) {
+                        LazyHGrid(rows: Array(repeating: GridItem(.fixed(188), alignment: .top, spacing: 14), count: 3),
+                                  alignment: .top, spacing: 12) {
                             ForEach(items) { item in
                                 card(item)
                                     .frame(width: 108)

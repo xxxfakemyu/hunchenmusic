@@ -5,13 +5,16 @@ import SwiftUI
 struct HomePlatformRecommendationCards: View {
     @EnvironmentObject private var account: AccountStore
     @Environment(\.openDestination) private var openDestination
+    @Environment(\.openLogin) private var openLogin
     @ObservedObject private var store = PlatformLibrarySnapshotStore.shared
     @ObservedObject private var manager = MusicAccountManager.shared
     @State private var switching: MusicProvider?
 
-    private var providers: [MusicProvider] {
-        let logged = Set(manager.accounts.map(\.provider))
-        return MusicProvider.allCases.filter { logged.contains($0) || store.snapshot(for: $0) != nil }
+    private var providers: [MusicProvider] { MusicProvider.allCases }
+
+    private func isLogged(_ provider: MusicProvider) -> Bool {
+        if account.provider == provider, account.isLoggedIn { return true }
+        return manager.accounts.contains { $0.provider == provider }
     }
 
     var body: some View {
@@ -34,6 +37,13 @@ struct HomePlatformRecommendationCards: View {
 
     private func card(_ provider: MusicProvider) -> some View {
         Button {
+            guard isLogged(provider) else {
+                Task {
+                    try? await manager.activateProvider(provider)
+                    openLogin()
+                }
+                return
+            }
             if account.provider == provider || provider.canonical == account.provider.canonical {
                 openDestination(.homeRecommendation(.discovery(.playlists)))
                 return
@@ -66,13 +76,14 @@ struct HomePlatformRecommendationCards: View {
 
                     Spacer(minLength: 12)
 
-                    Text(provider.recommendationCaption)
+                    Text(isLogged(provider) ? provider.recommendationCaption : "未登录\n点此登录这个音源")
                         .appFont(size: 12)
                         .foregroundStyle(.white.opacity(0.78))
                         .lineLimit(2)
                 }
                 .foregroundStyle(.white)
                 .padding(14)
+                .opacity(isLogged(provider) ? 1 : 0.62)
 
                 if switching == provider {
                     ProgressView()
