@@ -212,7 +212,6 @@ private final class NavigationGlassController: UIViewController {
         scrollEdge.configureWithOpaqueBackground()
         scrollEdge.backgroundColor = pageBackground ?? .systemBackground
         scrollEdge.shadowColor = .clear
-        let fontName = UIStyleStore.shared.fontName
         if !fontName.isEmpty,
            let large = UIFont(name: fontName, size: 34),
            let title = UIFont(name: fontName, size: 17) {
