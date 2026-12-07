@@ -40,7 +40,7 @@ struct HomePlatformRecommendationCards: View {
             }
             switching = provider
             Task {
-                await account.changeProvider(provider)
+                try? await manager.activateProvider(provider)
                 await MainActor.run { switching = nil }
             }
         } label: {

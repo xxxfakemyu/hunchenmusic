@@ -1,93 +1,110 @@
 import SwiftUI
 
-/// 「推荐」手机页：音源大卡（每张就是该平台的推荐入口）→ 听歌模式格子。
+/// 「推荐」手机页：音源大卡，下面一个按行铺三张、整页纵向滚动的
+/// 推荐歌单网格，里面汇总所有已登录音源的推荐歌单。
 struct PhoneRecommendationPage: View {
+    @ObservedObject private var store = PlatformLibrarySnapshotStore.shared
+    @ObservedObject private var manager = MusicAccountManager.shared
     @EnvironmentObject private var account: AccountStore
-    private let player = PlayerService.shared
+    @Environment(\.openDestination) private var openDestination
+    @State private var switching: MusicProvider?
+
+    private var providers: [MusicProvider] {
+        let logged = Set(manager.accounts.map(\.provider))
+        return MusicProvider.allCases.filter { logged.contains($0) || store.snapshot(for: $0) != nil }
+    }
+
+    private struct Item: Identifiable {
+        let playlist: PlaylistSummary
+        let provider: MusicProvider
+        var id: String { "\(provider.rawValue)-\(playlist.id)" }
+    }
+
+    private var items: [Item] {
+        providers.flatMap { provider in
+            (store.snapshot(for: provider)?.recommended ?? []).map { Item(playlist: $0, provider: provider) }
+        }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: 26) {
             HomePlatformRecommendationCards()
 
-            listeningModes
+            VStack(alignment: .leading, spacing: 12) {
+                Text("推荐歌单")
+                    .appFont(size: 20, weight: .bold)
+                    .padding(.horizontal, 16)
+
+                if items.isEmpty {
+                    Text("切到各音源刷新一次，它们的推荐歌单会汇总到这里")
+                        .appFont(size: 12)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 16)
+                } else {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3),
+                              alignment: .leading, spacing: 16) {
+                        ForEach(items) { item in
+                            card(item)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
         }
         .padding(.vertical, 4)
         .padding(.bottom, 48)
     }
 
-    // MARK: - 听歌模式
-
-    private var listeningModes: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                Image(systemName: "waveform")
-                    .font(.system(size: 15, weight: .semibold))
-                Text("听歌模式")
-                    .appFont(size: 20, weight: .bold)
-            }
-            .padding(.horizontal, 16)
-
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4),
-                      spacing: 10) {
-                ForEach(Self.modes, id: \.title) { mode in
-                    modeTile(mode)
-                }
-            }
-            .padding(.horizontal, 16)
-        }
-    }
-
-    private func modeTile(_ mode: ListeningMode) -> some View {
+    private func card(_ item: Item) -> some View {
         Button {
-            play(mode)
+            open(item)
         } label: {
-            ZStack(alignment: .bottomLeading) {
-                LinearGradient(colors: mode.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+            VStack(alignment: .leading, spacing: 6) {
+                ZStack(alignment: .topLeading) {
+                    CachedAsyncImage(url: URL(string: item.playlist.coverURL ?? "")) {
+                        Color.primary.opacity(0.08)
+                    }
+                    .aspectRatio(1, contentMode: .fill)
 
-                Image(systemName: mode.symbol)
-                    .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    Text(item.provider.badgeName)
+                        .appFont(size: 10, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(.black.opacity(0.35)))
+                        .padding(6)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-                Text(mode.title)
-                    .appFont(size: 12, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .padding(8)
+                Text(item.playlist.name)
+                    .appFont(size: 13, weight: .medium)
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+
+                Text("\(item.playlist.trackCount) 首歌曲")
+                    .appFont(size: 11)
+                    .foregroundStyle(.secondary)
             }
-            .aspectRatio(1, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.plain)
     }
 
-    private func play(_ mode: ListeningMode) {
-        let scene = QishuiListeningScene.preferences.first { $0.title == mode.title }
-            ?? QishuiListeningScene.defaultRecommendation
-        if account.provider == .qishui {
-            player.playQishuiScene(scene)
+    private func open(_ item: Item) {
+        let same = account.provider == item.provider || item.provider.canonical == account.provider.canonical
+        if same {
+            openDestination(.playlist(item.playlist.id))
             return
         }
+        switching = item.provider
         Task {
-            await account.changeProvider(.qishui)
+            try? await manager.activateProvider(item.provider)
             try? await Task.sleep(nanoseconds: 500_000_000)
-            await MainActor.run { player.playQishuiScene(scene) }
+            await MainActor.run {
+                switching = nil
+                openDestination(.playlist(item.playlist.id))
+            }
         }
     }
-
-    struct ListeningMode: Hashable {
-        let title: String
-        let symbol: String
-        let colors: [Color]
-    }
-
-    static let modes: [ListeningMode] = [
-        .init(title: "默认推荐", symbol: "music.note", colors: [.green, Color(red: 0.1, green: 0.5, blue: 0.25)]),
-        .init(title: "深夜 EMO", symbol: "cloud.moon", colors: [Color(red: 0.2, green: 0.25, blue: 0.6), Color(red: 0.35, green: 0.2, blue: 0.55)]),
-        .init(title: "DJ 模式", symbol: "waveform.path", colors: [Color(red: 0.45, green: 0.25, blue: 0.85), Color(red: 0.2, green: 0.35, blue: 0.8)]),
-        .init(title: "快乐", symbol: "face.smiling", colors: [.orange, Color(red: 0.85, green: 0.35, blue: 0.1)]),
-        .init(title: "熟悉模式", symbol: "heart", colors: [Color(red: 0.75, green: 0.2, blue: 0.3), Color(red: 0.45, green: 0.1, blue: 0.2)]),
-        .init(title: "动感健身", symbol: "figure.run", colors: [Color(red: 0.8, green: 0.2, blue: 0.2), Color(red: 0.6, green: 0.1, blue: 0.1)]),
-        .init(title: "助眠模式", symbol: "moon.zzz", colors: [Color(red: 0.15, green: 0.35, blue: 0.55), Color(red: 0.1, green: 0.2, blue: 0.4)]),
-        .init(title: "电音", symbol: "bolt", colors: [Color(red: 0.1, green: 0.35, blue: 0.9), Color(red: 0.25, green: 0.2, blue: 0.7)])
-    ]
 }

@@ -289,6 +289,15 @@ final class MusicAccountManager: ObservableObject {
         try persist(accounts + [item])
     }
 
+    /// 按平台静默切换：优先恢复该平台已保存的账号，凭据跟着一起换。
+    func activateProvider(_ provider: MusicProvider) async throws {
+        if let item = accounts.first(where: { $0.provider == provider }) {
+            try await select(item)
+        } else {
+            await activate(provider)
+        }
+    }
+
     func select(_ item: MusicAccount) async throws {
         guard !isSwitching, item.id != currentID else { return }
         try rememberCurrent()
