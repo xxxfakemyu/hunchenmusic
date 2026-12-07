@@ -22,7 +22,7 @@ import Foundation
 /// and then *re-measured by every seam that plays* — see `SeamOffsetMeter`.
 /// A manual pin (`AutoMixOverrides.headLatencyCompensationMS`) overrides it
 /// outright, for the A/B that has to hold one regime still.
-struct SeamLatencyCalibration: HunChenble, Equatable, Sendable {
+struct SeamLatencyCalibration: Codable, Equatable, Sendable {
 
     /// The measurement the compensation was first shipped with: the live
     /// engine's engaged time-pitch latency as measured in the field on

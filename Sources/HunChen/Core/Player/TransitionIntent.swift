@@ -45,10 +45,10 @@ import Foundation
 /// two ends of one axis, so "be more careful with rock" and "be braver in the
 /// club" are the same knob turned two ways rather than two features that can
 /// disagree with each other.
-struct TransitionIntent: HunChenble, Equatable, Sendable {
+struct TransitionIntent: Codable, Equatable, Sendable {
 
     /// The five classes, from most restrained to least.
-    enum Class: String, HunChenble, Sendable, CaseIterable {
+    enum Class: String, Codable, Sendable, CaseIterable {
         /// **Hands off.** The pair is handed over the way a player with no
         /// AutoMix at all would hand it over. An album played in sequence is a
         /// *work*: the gap between two tracks was composed too.

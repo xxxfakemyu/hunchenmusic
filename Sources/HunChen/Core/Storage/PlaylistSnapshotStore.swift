@@ -1,6 +1,6 @@
 import Foundation
 
-struct PlaylistSnapshot: HunChenble {
+struct PlaylistSnapshot: Codable {
     var detail: PlaylistDetail
     var privileges: [Int: TrackPrivilege]
     var savedAt: Date = .now

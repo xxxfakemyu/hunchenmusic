@@ -19,7 +19,7 @@ extension NeteaseAPI {
         let file = try await CloudUploadFile.prepare(url)
         defer { try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent()) }
 
-        func request<T: Dehunchenble>(_ type: T.Type, _ path: String, _ payload: [String: Any], web: Bool = false) async throws -> T {
+        func request<T: Decodable>(_ type: T.Type, _ path: String, _ payload: [String: Any], web: Bool = false) async throws -> T {
             try checkSession()
             var data = try await (web ? client.weapi(path, payload) : client.eapi(path, payload))
             // Some accounts receive an empty WEAPI token response; only that
@@ -70,7 +70,7 @@ extension NeteaseAPI {
     }
 }
 
-private struct CloudUploadCheck: Dehunchenble {
+private struct CloudUploadCheck: Decodable {
     let needUpload: Bool
     let songID: String
     enum CodingKeys: String, CodingKey { case needUpload, songId }
@@ -89,7 +89,7 @@ private struct CloudUploadCheck: Dehunchenble {
     }
 }
 
-private struct CloudUploadSong: Dehunchenble {
+private struct CloudUploadSong: Decodable {
     let songID: String
     init(from decoder: Decoder) throws {
         songID = try decoder.container(keyedBy: CloudUploadCheck.CodingKeys.self).cloudSongID()
@@ -106,8 +106,8 @@ private extension KeyedDecodingContainer where Key == CloudUploadCheck.CodingKey
     }
 }
 
-private struct CloudUploadToken: Dehunchenble {
-    struct Token: Dehunchenble {
+private struct CloudUploadToken: Decodable {
+    struct Token: Decodable {
         let objectKey: String
         let resourceID: String
         let token: String

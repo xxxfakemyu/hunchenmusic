@@ -1,6 +1,6 @@
 import Foundation
 
-struct CompletedDownload: HunChenble {
+struct CompletedDownload: Codable {
     let token: String
     let statusCode: Int
     let mimeType: String?

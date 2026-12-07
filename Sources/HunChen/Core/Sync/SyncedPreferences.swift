@@ -1,16 +1,16 @@
 import Combine
 import Foundation
 
-enum PreferenceValue: HunChenble, Equatable {
+enum PreferenceValue: Codable, Equatable {
     case string(String), boolean(Bool), number(Double), strings([String])
 }
 
-struct PreferenceEdit: HunChenble, Equatable {
+struct PreferenceEdit: Codable, Equatable {
     let value: PreferenceValue
     let revision: SyncRevision
 }
 
-struct SyncedPreferences: HunChenble, Equatable {
+struct SyncedPreferences: Codable, Equatable {
     var fields: [String: PreferenceEdit] = [:]
 
     mutating func merge(_ other: Self) {

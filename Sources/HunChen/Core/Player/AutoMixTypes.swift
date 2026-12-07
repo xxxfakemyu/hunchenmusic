@@ -15,7 +15,7 @@ enum Deck: String, Sendable {
 /// Per-track beat/energy analysis, computed once in the background and
 /// persisted by `AnalysisStore`, keyed by track ID and outliving the cached
 /// audio it was computed from (spec §3, §4).
-struct TrackAnalysis: HunChenble, Sendable {
+struct TrackAnalysis: Codable, Sendable {
     /// Bump when the algorithm changes; stale records are re-analyzed.
     static let currentVersion = 7
 
@@ -24,8 +24,8 @@ struct TrackAnalysis: HunChenble, Sendable {
     /// a beat-synchronous self-similarity matrix; empty whenever the analyzer is
     /// not confident enough to be worth acting on, so every consumer must have a
     /// path that works without it.
-    struct Section: HunChenble, Sendable, Equatable {
-        enum Kind: String, HunChenble, Sendable {
+    struct Section: Codable, Sendable, Equatable {
+        enum Kind: String, Codable, Sendable {
             case intro, verse, chorus, bridge, drop, outro
         }
 
@@ -312,9 +312,9 @@ enum StemTechnique: Sendable, Equatable {
 /// wants a lane to hold a constant *audible* level across a fade has to bake
 /// the inverse of that fade into itself; `Audition.VocalExchange` does exactly
 /// that, at compile time, where the fader law is known.
-public struct StemEnvelope: Sendable, HunChenble, Equatable {
+public struct StemEnvelope: Sendable, Codable, Equatable {
 
-    public struct Breakpoint: Sendable, HunChenble, Equatable {
+    public struct Breakpoint: Sendable, Codable, Equatable {
         /// Seconds from the start of the overlap.
         public var t: TimeInterval
         public var gainDB: Float
@@ -325,7 +325,7 @@ public struct StemEnvelope: Sendable, HunChenble, Equatable {
         }
     }
 
-    public enum Lane: String, Sendable, HunChenble, CaseIterable {
+    public enum Lane: String, Sendable, Codable, CaseIterable {
         case outgoingVocal, outgoingBed, incomingVocal, incomingBed
 
         /// The short spelling the AI reply and the console use.
@@ -370,7 +370,7 @@ public struct StemEnvelope: Sendable, HunChenble, Equatable {
     /// what makes a segment ask for a four-lane separation instead of a
     /// two-lane one, and a machine with no four-stem checkpoint plays the
     /// undivided bed and says so rather than refusing the gesture.
-    public struct BedSplit: Sendable, HunChenble, Equatable {
+    public struct BedSplit: Sendable, Codable, Equatable {
         public var drums: [Breakpoint]
         public var bass: [Breakpoint]
         public var other: [Breakpoint]

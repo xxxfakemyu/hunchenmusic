@@ -269,7 +269,7 @@ struct AutoMixDebugSeam: Identifiable, Equatable {
 /// they shadow, so "default off" and "byte-identical" are the same statement —
 /// a switch that defaulted to the config's own `true` would have to be kept in
 /// sync with it forever.
-struct AutoMixOverrides: Equatable, HunChenble {
+struct AutoMixOverrides: Equatable, Codable {
     var forceBeatMatch = false
     var disableTempoRamp = false
     var disableDominantDeckBlend = false

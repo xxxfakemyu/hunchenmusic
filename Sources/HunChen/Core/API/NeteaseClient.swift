@@ -309,8 +309,8 @@ final class NeteaseClient: @unchecked Sendable {
             fallback.url = URL(string: "https://music.163.com/api/clientlog/encrypt/upload?multiupload=true")!
             data = try await perform(fallback, authentication: authentication, absorbResponseCookies: false)
         }
-        struct Acknowledgement: Dehunchenble {
-            struct Files: Dehunchenble { let successfiles: [String]?; let rate: Int? }
+        struct Acknowledgement: Decodable {
+            struct Files: Decodable { let successfiles: [String]?; let rate: Int? }
             let code: Int
             let data: Files?
         }
@@ -392,7 +392,7 @@ final class NeteaseClient: @unchecked Sendable {
                                 URLQueryItem(name: "bucketname", value: bucket)]
         let data = try await perform(URLRequest(url: discovery.url!), authentication: authentication,
                                      absorbResponseCookies: false)
-        struct Hosts: Dehunchenble { let upload: [String] }
+        struct Hosts: Decodable { let upload: [String] }
         let hosts = try JSONDecoder().decode(Hosts.self, from: data)
         guard let host = hosts.upload.first, var components = URLComponents(string: host),
               let hostname = components.host,
@@ -432,7 +432,7 @@ final class NeteaseClient: @unchecked Sendable {
     }
 
     /// Performs a request and decodes the response, surfacing business-level errors.
-    func decoded<T: Dehunchenble>(_ type: T.Type, from data: Data) throws -> T {
+    func decoded<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let code = obj["code"] as? Int, code != 200 {
             if code == 301 { throw NeteaseAPIError.needLogin }

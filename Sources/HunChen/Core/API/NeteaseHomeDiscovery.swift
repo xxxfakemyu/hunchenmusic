@@ -53,7 +53,7 @@ extension NeteaseAPI {
             if code == 301 { throw NeteaseAPIError.needLogin }
             throw NeteaseAPIError.business(code: code, message: root["message"] as? String)
         }
-        func decode<T: Dehunchenble>(_ type: T.Type, _ object: [String: Any]) -> T? {
+        func decode<T: Decodable>(_ type: T.Type, _ object: [String: Any]) -> T? {
             guard let data = try? JSONSerialization.data(withJSONObject: object) else { return nil }
             return try? JSONDecoder().decode(type, from: data)
         }
@@ -132,7 +132,7 @@ extension NeteaseAPI {
         return try decodeHomeDiscovery(data)
     }
 
-    struct HomeTopSongsResponse: Dehunchenble { let data: [Track] }
+    struct HomeTopSongsResponse: Decodable { let data: [Track] }
 
     /// Same discovery/new/songs source as MeloX's regional fallback.
     /// areaId: 0 all, 7 Chinese, 96 Western, 8 Japanese, 16 Korean.

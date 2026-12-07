@@ -4,14 +4,14 @@ enum SongCommentSort: String, CaseIterable {
     case hot, latest
 }
 
-struct SongComment: Dehunchenble, Identifiable, Equatable {
-    struct Author: Dehunchenble, Equatable {
+struct SongComment: Decodable, Identifiable, Equatable {
+    struct Author: Decodable, Equatable {
         let userId: Int
         let nickname: String
         let avatarUrl: String?
     }
 
-    struct Reply: Dehunchenble, Equatable {
+    struct Reply: Decodable, Equatable {
         let user: Author?
         let content: String?
     }
@@ -43,7 +43,7 @@ struct SongComment: Dehunchenble, Identifiable, Equatable {
     }
 }
 
-struct SongCommentsPage: Dehunchenble {
+struct SongCommentsPage: Decodable {
     let comments: [SongComment]
     let hotComments: [SongComment]
     let total: Int?

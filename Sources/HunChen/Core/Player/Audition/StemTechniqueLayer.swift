@@ -50,7 +50,7 @@ public typealias VocalStemProvider = @Sendable (VocalStemRequest) throws -> Voca
 ///
 /// Named after the four-stem convention every separation model and evaluation
 /// corpus agrees on, so that "what is in lane 2" has one answer everywhere.
-public enum StemLane: String, Sendable, Hashable, CaseIterable, HunChenble {
+public enum StemLane: String, Sendable, Hashable, CaseIterable, Codable {
     case vocals
     case drums
     case bass

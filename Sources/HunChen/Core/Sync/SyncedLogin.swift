@@ -4,7 +4,7 @@ import os
 /// A shared sign-in as it sits in the sync folder. The folder lives in the
 /// user's own iCloud Drive, which only their Apple Account can read, so the
 /// session travels with the rest of sync without a separate passphrase.
-struct SyncedLogin: HunChenble, Equatable {
+struct SyncedLogin: Codable, Equatable {
     let accountID: Int
     let nickname: String
     let cookies: [String: String]

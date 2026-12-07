@@ -30,7 +30,7 @@ import Foundation
 /// order on turns shuffle off" is not a rule anybody has to remember to apply.
 /// The raw `queue` is never reordered by any of them, so leaving a mode always
 /// restores the list the user actually gave us.
-enum QueueOrder: String, HunChenble, Sendable, CaseIterable {
+enum QueueOrder: String, Codable, Sendable, CaseIterable {
     case listed, shuffled, autoMix
 
     /// The persisted-state migration: sessions written before the mode existed

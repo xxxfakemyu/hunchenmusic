@@ -3,19 +3,19 @@ import Foundation
 import Combine
 import WebKit
 
-struct QishuiTrackReference: HunChenble, Hashable, Sendable {
+struct QishuiTrackReference: Codable, Hashable, Sendable {
     let trackID: String
     var albumID: String? = nil
     var artists: [ProviderArtist]? = nil
 }
 
-struct QishuiPlaylistReference: HunChenble, Hashable, Sendable {
+struct QishuiPlaylistReference: Codable, Hashable, Sendable {
     let playlistID: String
     let type: Int
     var radio: QishuiRadioReference? = nil
 }
 
-struct QishuiRadioReference: HunChenble, Hashable, Sendable {
+struct QishuiRadioReference: Codable, Hashable, Sendable {
     let flowType: Int
     let triggerInfo: String
 }

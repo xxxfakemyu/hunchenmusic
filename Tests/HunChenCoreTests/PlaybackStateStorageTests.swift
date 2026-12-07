@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 @testable import HunChenCore
 
-private struct CheckpointWriteProbe: Enhunchenble {
+private struct CheckpointWriteProbe: Encodable {
     let value: Int
     let onEncode: (Int) -> Void
 

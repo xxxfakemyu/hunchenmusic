@@ -1,7 +1,7 @@
 // Feed protocol reference: SodaM f43a22b and libresoda 5edd2ff.
 import Foundation
 
-struct QishuiListeningScene: Identifiable, HunChenble, Hashable {
+struct QishuiListeningScene: Identifiable, Codable, Hashable {
     let title: String
     let mode: String
     let sceneID: Int?
@@ -17,8 +17,8 @@ struct QishuiListeningScene: Identifiable, HunChenble, Hashable {
     ]
 }
 
-struct QishuiFeedState: HunChenble, Hashable {
-    enum Kind: HunChenble, Hashable {
+struct QishuiFeedState: Codable, Hashable {
+    enum Kind: Codable, Hashable {
         case scene(QishuiListeningScene)
         case radio(id: String, QishuiRadioReference)
     }

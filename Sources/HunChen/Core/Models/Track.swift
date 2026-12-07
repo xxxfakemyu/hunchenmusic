@@ -1,6 +1,6 @@
 import Foundation
 
-struct ArtistRef: HunChenble, Hashable, Identifiable {
+struct ArtistRef: Codable, Hashable, Identifiable {
     let id: Int
     let name: String
 
@@ -16,7 +16,7 @@ struct ArtistRef: HunChenble, Hashable, Identifiable {
     }
 }
 
-struct AlbumRef: HunChenble, Hashable, Identifiable {
+struct AlbumRef: Codable, Hashable, Identifiable {
     let id: Int
     let name: String
     let picUrl: String?
@@ -37,7 +37,7 @@ struct AlbumRef: HunChenble, Hashable, Identifiable {
 
 /// A unified track model that decodes both the "v3" song shape (`ar`/`al`/`dt`)
 /// and the legacy shape (`artists`/`album`/`duration`).
-struct Track: HunChenble, Hashable, Identifiable {
+struct Track: Codable, Hashable, Identifiable {
     let id: Int
     let name: String
     let platformSong: ProviderSong?
@@ -134,7 +134,7 @@ struct Track: HunChenble, Hashable, Identifiable {
 }
 
 /// Playability flags per track, returned in parallel `privileges` arrays.
-struct TrackPrivilege: HunChenble, Hashable {
+struct TrackPrivilege: Codable, Hashable {
     let id: Int
     let fee: Int?
     let pl: Int?

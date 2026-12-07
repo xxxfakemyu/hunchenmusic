@@ -21,10 +21,10 @@ actor AnalysisStore {
 
     /// One track's analysis plus the provenance the precedence rule needs.
     ///
-    /// `TrackAnalysis` is nested rather than flattened so its own `HunChenble`
+    /// `TrackAnalysis` is nested rather than flattened so its own `Codable`
     /// keeps working unchanged, and a future field added here cannot collide
     /// with one added there.
-    struct Record: HunChenble, Sendable {
+    struct Record: Codable, Sendable {
         var analysis: TrackAnalysis
         /// Served quality level the audio was analyzed at, e.g. "exhigh".
         var level: String
@@ -134,8 +134,8 @@ actor AnalysisStore {
 
     /// Just the fields the precedence check reads, so deciding whether to
     /// write does not pay for decoding a ~17 KB `TrackAnalysis` it throws away.
-    private struct Head: Dehunchenble {
-        struct Analysis: Dehunchenble { var version: Int }
+    private struct Head: Decodable {
+        struct Analysis: Decodable { var version: Int }
         var analysis: Analysis
         var level: String
     }

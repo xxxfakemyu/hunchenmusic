@@ -21,12 +21,12 @@ import Foundation
 // deliberately do not persist; a mark does.
 
 /// One line of the feedback corpus.
-struct AutoMixFeedbackEntry: HunChenble, Equatable {
+struct AutoMixFeedbackEntry: Codable, Equatable {
 
     /// Bump only for a change that alters what an existing key *means*.
     static let currentVersion = 1
 
-    struct TrackRef: HunChenble, Equatable {
+    struct TrackRef: Codable, Equatable {
         var id: Int
         var title: String
     }
@@ -34,7 +34,7 @@ struct AutoMixFeedbackEntry: HunChenble, Equatable {
     /// A plan flattened for the record. Deliberately a copy rather than a
     /// reference to `AutoMixDebugPlan`: that type follows the panel's needs,
     /// and the corpus must not move when the panel's layout does.
-    struct PlanRef: HunChenble, Equatable {
+    struct PlanRef: Codable, Equatable {
         var kind: String
         var outPoint: TimeInterval?
         var inPoint: TimeInterval?
@@ -67,7 +67,7 @@ struct AutoMixFeedbackEntry: HunChenble, Equatable {
         }
     }
 
-    enum Verdict: String, HunChenble {
+    enum Verdict: String, Codable {
         case good, bad
     }
 

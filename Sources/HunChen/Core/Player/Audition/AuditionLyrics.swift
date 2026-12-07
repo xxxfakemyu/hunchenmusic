@@ -12,7 +12,7 @@ import Foundation
 
 extension Audition {
 
-    public struct LyricLine: Enhunchenble, Sendable, Equatable {
+    public struct LyricLine: Encodable, Sendable, Equatable {
         public let time: TimeInterval
         public let text: String
     }

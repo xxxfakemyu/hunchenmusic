@@ -3,7 +3,7 @@ import CryptoKit
 import Foundation
 import Security
 
-enum MusicProvider: String, HunChenble, CaseIterable, Identifiable {
+enum MusicProvider: String, Codable, CaseIterable, Identifiable {
     case netease, qq, kugou, kugouConcept, qishui
     var id: String { rawValue }
     var supportsFavoriteChanges: Bool { supports(.favoriteChanges) }

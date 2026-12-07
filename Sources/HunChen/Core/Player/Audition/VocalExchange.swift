@@ -90,7 +90,7 @@ extension Audition {
     }
 
     /// The two named ways a vocal hand-over can sit against the floor swap.
-    public enum Gesture: String, Sendable, Equatable, HunChenble {
+    public enum Gesture: String, Sendable, Equatable, Codable {
         /// 人声唱完才走: L > S. The outgoing voice rides past the floor swap on
         /// the incoming deck's bed and retires when its line ends.
         case carryover = "vocalCarryover"

@@ -32,7 +32,7 @@ enum ProviderAudioQuality: String, CaseIterable, Identifiable {
 }
 
 /// 歌曲来源（网易云 / QQ音乐 / 酷狗音乐）
-enum ProviderSongSource: String, HunChenble, Sendable {
+enum ProviderSongSource: String, Codable, Sendable {
     case netease
     case qq
     case kugou
@@ -45,7 +45,7 @@ enum ProviderSongSource: String, HunChenble, Sendable {
     }
 }
 
-struct KugouCloudReference: Hashable, HunChenble, Sendable {
+struct KugouCloudReference: Hashable, Codable, Sendable {
     let ownerID: String
     let fileID: String
     let audioID: String
@@ -53,7 +53,7 @@ struct KugouCloudReference: Hashable, HunChenble, Sendable {
     let byteCount: Int64
 }
 
-struct ProviderSong: Identifiable, Hashable, HunChenble, Sendable {
+struct ProviderSong: Identifiable, Hashable, Codable, Sendable {
     let id: Int
     let name: String
     let artists: String
@@ -198,7 +198,7 @@ struct ProviderSong: Identifiable, Hashable, HunChenble, Sendable {
 }
 
 /// 歌手搜索结果（网易云 / QQ音乐通用）
-struct ProviderArtist: Identifiable, Hashable, HunChenble, Sendable {
+struct ProviderArtist: Identifiable, Hashable, Codable, Sendable {
     let id: String
     let name: String
     let coverURL: URL?
@@ -206,7 +206,7 @@ struct ProviderArtist: Identifiable, Hashable, HunChenble, Sendable {
 }
 
 /// 专辑搜索结果（网易云 / QQ音乐通用）
-struct ProviderAlbum: Identifiable, Hashable, HunChenble, Sendable {
+struct ProviderAlbum: Identifiable, Hashable, Codable, Sendable {
     let id: String
     let name: String
     let artistName: String
@@ -217,7 +217,7 @@ struct ProviderAlbum: Identifiable, Hashable, HunChenble, Sendable {
     var releaseDateMS: Int? = nil
 }
 
-struct ProviderPlaylist: Identifiable, Hashable, HunChenble, Sendable {
+struct ProviderPlaylist: Identifiable, Hashable, Codable, Sendable {
     var qqDirectoryID: Int? = nil
     var isQQRadio: Bool? = nil
     var qishui: QishuiPlaylistReference? = nil

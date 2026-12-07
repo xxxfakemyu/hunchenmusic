@@ -22,7 +22,7 @@ import Foundation
 /// non-negative ones on the **incoming** track's. That asymmetry is the whole
 /// point: before the seam the outgoing song is the thing keeping time, after it
 /// the incoming one is, and a beat-matched pair agrees about the seam itself.
-public struct GridPosition: HunChenble, Equatable, Sendable, Comparable {
+public struct GridPosition: Codable, Equatable, Sendable, Comparable {
     public var bar: Int
     /// 0..<`TransitionScore.beatsPerBar`. Fractional beats are allowed (0.5 is
     /// the off-beat) so a gesture can land between the quarter notes.
@@ -62,10 +62,10 @@ public struct GridPosition: HunChenble, Equatable, Sendable, Comparable {
 /// the climax guard, the lyric snap and the candidate ordering are the outgoing
 /// track's business and they are untouched, so aiming picks among geometries the
 /// gates have already passed and can never authorize one they refused.
-public struct TransitionAim: HunChenble, Equatable, Sendable {
+public struct TransitionAim: Codable, Equatable, Sendable {
 
     /// Which structural landmark the seam was aimed at, in priority order.
-    public enum Target: String, HunChenble, Sendable {
+    public enum Target: String, Codable, Sendable {
         /// A `.drop` section's start — the electronic climax, and the one grid
         /// point a slam was invented for.
         case drop
@@ -87,7 +87,7 @@ public struct TransitionAim: HunChenble, Equatable, Sendable {
     /// incoming build and the hand-over completing on the drop (predev §2.3
     /// point 2). Two landings, one aiming machinery, and the gates below are
     /// re-run identically for both.
-    public enum Landing: String, HunChenble, Sendable {
+    public enum Landing: String, Codable, Sendable {
         /// The bass-swap point: the cut's "the one".
         case seam
         /// The end of the overlap: the blend's arrival.
@@ -146,7 +146,7 @@ public struct TransitionAim: HunChenble, Equatable, Sendable {
 /// musical; addressing them by their start would put them at a negative bar,
 /// where the model resolves positions on the **outgoing** track's grid, and
 /// both of these are the incoming track's business.
-public enum ScoreEvent: HunChenble, Equatable, Sendable {
+public enum ScoreEvent: Codable, Equatable, Sendable {
     /// The outgoing track stops dead on this grid point (a ≤10 ms edge).
     /// The "cut" half of cut-on-the-one.
     case cutOut
@@ -237,7 +237,7 @@ public enum ScoreEvent: HunChenble, Equatable, Sendable {
     }
 }
 
-public struct ScoredEvent: HunChenble, Equatable, Sendable {
+public struct ScoredEvent: Codable, Equatable, Sendable {
     public var at: GridPosition
     public var event: ScoreEvent
 
@@ -248,7 +248,7 @@ public struct ScoredEvent: HunChenble, Equatable, Sendable {
 }
 
 /// A short typed score around one seam.
-public struct TransitionScore: HunChenble, Equatable, Sendable {
+public struct TransitionScore: Codable, Equatable, Sendable {
     /// Four beats to the bar, everywhere. The same assumption
     /// `TransitionAutomation.Geometry` already makes when it derives a beat
     /// period from `overlapBars`.

@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - User
 
-struct UserProfile: HunChenble, Hashable {
+struct UserProfile: Codable, Hashable {
     let userId: Int
     let nickname: String
     let avatarUrl: String?
@@ -27,7 +27,7 @@ struct UserProfile: HunChenble, Hashable {
 
 // MARK: - Playlist
 
-struct PlaylistCreator: HunChenble, Hashable {
+struct PlaylistCreator: Codable, Hashable {
     let userId: Int
     let nickname: String
     let avatarUrl: String?
@@ -46,7 +46,7 @@ struct PlaylistCreator: HunChenble, Hashable {
 
 /// A playlist as it appears in grids and sidebars. Tolerates the several cover
 /// field names and numeric types NetEase uses across endpoints.
-struct PlaylistSummary: HunChenble, Hashable, Identifiable {
+struct PlaylistSummary: Codable, Hashable, Identifiable {
     let id: Int
     var name: String
     let coverURL: String?
@@ -104,13 +104,13 @@ struct PlaylistSummary: HunChenble, Hashable, Identifiable {
     }
 }
 
-struct TrackIDRef: HunChenble, Hashable {
+struct TrackIDRef: Codable, Hashable {
     let id: Int
     var lr: Int? = nil
     var ratio: Double? = nil
 }
 
-struct PlaylistDetail: HunChenble, Hashable {
+struct PlaylistDetail: Codable, Hashable {
     let id: Int
     var name: String
     let coverImgUrl: String?
@@ -183,7 +183,7 @@ struct PlaylistDetail: HunChenble, Hashable {
 
 // MARK: - Album / Artist
 
-struct AlbumSummary: Dehunchenble, Hashable, Identifiable {
+struct AlbumSummary: Decodable, Hashable, Identifiable {
     let id: Int
     let name: String
     let picUrl: String?
@@ -197,7 +197,7 @@ struct AlbumSummary: Dehunchenble, Hashable, Identifiable {
         case id, name, picUrl, cover, artist, artists, publishTime, size, subType, alia, alias
     }
 
-    private struct ArtistName: HunChenble {
+    private struct ArtistName: Codable {
         let name: String?
     }
 
@@ -228,12 +228,12 @@ struct AlbumSummary: Dehunchenble, Hashable, Identifiable {
     }
 }
 
-struct AlbumDetailResponse: Dehunchenble {
+struct AlbumDetailResponse: Decodable {
     let album: AlbumDetail
     let songs: [Track]
 }
 
-struct AlbumDetail: Dehunchenble, Hashable {
+struct AlbumDetail: Decodable, Hashable {
     let id: Int
     let name: String
     let picUrl: String?
@@ -262,7 +262,7 @@ struct AlbumDetail: Dehunchenble, Hashable {
     }
 }
 
-struct ArtistSummary: Dehunchenble, Hashable, Identifiable {
+struct ArtistSummary: Decodable, Hashable, Identifiable {
     let id: Int
     let name: String
     let picUrl: String?
@@ -294,7 +294,7 @@ struct ArtistSummary: Dehunchenble, Hashable, Identifiable {
 
 // MARK: - Toplist
 
-struct ToplistItem: Dehunchenble, Hashable, Identifiable {
+struct ToplistItem: Decodable, Hashable, Identifiable {
     let id: Int
     let name: String
     let coverImgUrl: String?
@@ -317,15 +317,15 @@ struct ToplistItem: Dehunchenble, Hashable, Identifiable {
     }
 }
 
-struct ToplistTrackPreview: HunChenble, Hashable {
+struct ToplistTrackPreview: Codable, Hashable {
     let first: String
     let second: String
 }
 
 // MARK: - Lyrics
 
-struct LyricResponse: HunChenble {
-    struct LyricBody: HunChenble {
+struct LyricResponse: Codable {
+    struct LyricBody: Codable {
         let lyric: String?
     }
 
@@ -344,13 +344,13 @@ struct LyricResponse: HunChenble {
     var pureMusic: Bool? = nil
 }
 
-struct LyricContributor: HunChenble {
+struct LyricContributor: Codable {
     let nickname: String?
 }
 
 // MARK: - Song URL
 
-struct SongURLData: Dehunchenble, Hashable {
+struct SongURLData: Decodable, Hashable {
     let id: Int
     let url: String?
     let br: Int
@@ -407,7 +407,7 @@ struct SongURLData: Dehunchenble, Hashable {
     }
 }
 
-struct FreeTrialInfo: HunChenble, Hashable {
+struct FreeTrialInfo: Codable, Hashable {
     let start: Int?
     let end: Int?
 }
@@ -417,7 +417,7 @@ struct FreeTrialInfo: HunChenble, Hashable {
 /// A cloud-disk entry. The real payload nests metadata under `privateCloud`
 /// and the playable track under `simpleSong`; older docs show flat fields,
 /// so both shapes are tolerated.
-struct CloudSongItem: Dehunchenble, Hashable, Identifiable {
+struct CloudSongItem: Decodable, Hashable, Identifiable {
     let songId: Int
     let songName: String?
     let artist: String?
@@ -435,7 +435,7 @@ struct CloudSongItem: Dehunchenble, Hashable, Identifiable {
         case songId, songName, artist, fileSize, simpleSong, privateCloud
     }
 
-    private struct PrivateCloud: Dehunchenble {
+    private struct PrivateCloud: Decodable {
         let songId: Int?
         let song: String?
         let artist: String?
@@ -457,7 +457,7 @@ struct CloudSongItem: Dehunchenble, Hashable, Identifiable {
 
 // MARK: - Play record
 
-struct PlayRecordItem: Dehunchenble, Hashable {
+struct PlayRecordItem: Decodable, Hashable {
     let playCount: Int
     let score: Int
     let song: Track
@@ -479,7 +479,7 @@ struct PlayRecordItem: Dehunchenble, Hashable {
 }
 
 /// A song in the user's chronological recently-played history.
-struct RecentSongPlayRecord: Dehunchenble, Hashable, Identifiable {
+struct RecentSongPlayRecord: Decodable, Hashable, Identifiable {
     let song: Track
     let playedAt: Date
 

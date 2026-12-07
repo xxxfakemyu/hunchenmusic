@@ -1,11 +1,11 @@
 import Foundation
 
-enum AudioCacheSource: HunChenble, Equatable, Sendable {
+enum AudioCacheSource: Codable, Equatable, Sendable {
     case netease
     case unblock(String)
 }
 
-struct AudioCacheMetadata: HunChenble, Equatable, Sendable {
+struct AudioCacheMetadata: Codable, Equatable, Sendable {
     let trackID: Int
     let requestedQuality: String
     let servedQuality: String?

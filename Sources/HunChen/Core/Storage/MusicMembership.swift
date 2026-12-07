@@ -1,6 +1,6 @@
 import Foundation
 
-enum MusicMembership: String, HunChenble {
+enum MusicMembership: String, Codable {
     case qishuiVIP = "汽水会员"
     case unknown = "会员状态未知"
     case none = "非会员"
@@ -88,7 +88,7 @@ enum MusicMembership: String, HunChenble {
     }
 }
 
-struct MusicMembershipSnapshot: HunChenble {
+struct MusicMembershipSnapshot: Codable {
     let membership: MusicMembership
     let checkedAt: Date
 }

@@ -6,7 +6,7 @@ import Foundation
 @MainActor
 final class PlatformMusicAPI {
     static let shared = PlatformMusicAPI()
-    struct Catalog: HunChenble, Sendable {
+    struct Catalog: Codable, Sendable {
         var songs: [Int: ProviderSong] = [:]
         var playlists: [Int: ProviderPlaylist] = [:]
         var artists: [Int: ProviderArtist] = [:]
@@ -93,7 +93,7 @@ final class PlatformMusicAPI {
             }
         }
     }
-    static func decode<T: Dehunchenble>(_ type: T.Type = T.self, _ object: [String: Any]) throws -> T {
+    static func decode<T: Decodable>(_ type: T.Type = T.self, _ object: [String: Any]) throws -> T {
         try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: object))
     }
     func register(_ song: ProviderSong) throws -> Track {

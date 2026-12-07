@@ -8,7 +8,7 @@ enum NeteaseAPI {
     private static var client: NeteaseClient { .shared }
     private static let playbackLog = Logger(subsystem: "app.hunchen.ccc", category: "netease-playback")
 
-    private static func eapi<T: Dehunchenble>(
+    private static func eapi<T: Decodable>(
         _ type: T.Type, _ path: String, _ payload: [String: Any] = [:]
     ) async throws -> T {
         try MusicProviderContext.shared.requireNetease()
@@ -18,13 +18,13 @@ enum NeteaseAPI {
         return try client.decoded(T.self, from: data)
     }
 
-    struct CodeOnly: Dehunchenble {
+    struct CodeOnly: Decodable {
         let code: Int
     }
 
     // MARK: - Auth
 
-    struct QRKeyResponse: Dehunchenble {
+    struct QRKeyResponse: Decodable {
         let code: Int
         let unikey: String
     }
@@ -44,7 +44,7 @@ enum NeteaseAPI {
         "https://music.163.com/login?codekey=\(unikey)"
     }
 
-    struct QRCheckResponse: Dehunchenble {
+    struct QRCheckResponse: Decodable {
         let code: Int
         let message: String?
         let nickname: String?
@@ -105,7 +105,7 @@ enum NeteaseAPI {
         _ = try? await client.eapi("/login/token/refresh")
     }
 
-    struct AccountResponse: Dehunchenble {
+    struct AccountResponse: Decodable {
         let code: Int
         let profile: UserProfile?
     }
@@ -116,8 +116,8 @@ enum NeteaseAPI {
         return try client.decoded(AccountResponse.self, from: data).profile
     }
 
-    struct UserDetailResponse: Dehunchenble {
-        struct Profile: Dehunchenble {
+    struct UserDetailResponse: Decodable {
+        struct Profile: Decodable {
             let follows: Int?
             let followeds: Int?
             let playlistCount: Int?
@@ -134,7 +134,7 @@ enum NeteaseAPI {
 
     // MARK: - User library
 
-    struct UserPlaylistsResponse: Dehunchenble {
+    struct UserPlaylistsResponse: Decodable {
         let playlist: [PlaylistSummary]
         let more: Bool?
     }
@@ -146,7 +146,7 @@ enum NeteaseAPI {
                         ["uid": uid, "limit": limit, "offset": offset, "includeVideo": true]).playlist
     }
 
-    struct LikelistResponse: Dehunchenble {
+    struct LikelistResponse: Decodable {
         let ids: [Int]
     }
 
@@ -164,7 +164,7 @@ enum NeteaseAPI {
                            ["alg": "itembased", "trackId": String(id), "like": like ? "true" : "false", "time": "3"])
     }
 
-    struct SublistResponse<Item: Dehunchenble>: Dehunchenble {
+    struct SublistResponse<Item: Decodable>: Decodable {
         let data: [Item]
         let count: Int?
         let hasMore: Bool?
@@ -189,7 +189,7 @@ enum NeteaseAPI {
                         ["limit": limit, "offset": offset, "total": true]).data
     }
 
-    struct PlayRecordResponse: Dehunchenble {
+    struct PlayRecordResponse: Decodable {
         let weekData: [PlayRecordItem]?
         let allData: [PlayRecordItem]?
     }
@@ -203,8 +203,8 @@ enum NeteaseAPI {
         return (week ? resp.weekData : resp.allData) ?? []
     }
 
-    struct RecentSongsResponse: Dehunchenble {
-        struct Payload: Dehunchenble {
+    struct RecentSongsResponse: Decodable {
+        struct Payload: Decodable {
             let list: [RecentSongPlayRecord]
         }
         let data: Payload
@@ -217,7 +217,7 @@ enum NeteaseAPI {
         return response.data.list.sorted { $0.playedAt > $1.playedAt }
     }
 
-    struct CloudResponse: Dehunchenble {
+    struct CloudResponse: Decodable {
         let data: [CloudSongItem]?
         let hasMore: Bool?
         /// Bytes; served as a number or a numeric string depending on account age.
@@ -259,7 +259,7 @@ enum NeteaseAPI {
 
     // MARK: - Playlists
 
-    struct PersonalizedResponse: Dehunchenble {
+    struct PersonalizedResponse: Decodable {
         let result: [PlaylistSummary]
     }
 
@@ -270,7 +270,7 @@ enum NeteaseAPI {
                         ["limit": limit, "total": true, "n": 1000]).result
     }
 
-    struct RecommendResourceResponse: Dehunchenble {
+    struct RecommendResourceResponse: Decodable {
         let recommend: [PlaylistSummary]
     }
 
@@ -281,8 +281,8 @@ enum NeteaseAPI {
         return try await eapi(RecommendResourceResponse.self, "/v1/discovery/recommend/resource").recommend
     }
 
-    struct RecommendSongsResponse: Dehunchenble {
-        struct Body: Dehunchenble {
+    struct RecommendSongsResponse: Decodable {
+        struct Body: Decodable {
             let dailySongs: [Track]?
         }
 
@@ -299,7 +299,7 @@ enum NeteaseAPI {
         return resp.data?.dailySongs ?? []
     }
 
-    struct RecommendDislikeResponse: Dehunchenble {
+    struct RecommendDislikeResponse: Decodable {
         let data: Track
 
         private enum CodingKeys: String, CodingKey {
@@ -331,7 +331,7 @@ enum NeteaseAPI {
         ).data
     }
 
-    struct PlaylistDetailResponse: Dehunchenble {
+    struct PlaylistDetailResponse: Decodable {
         let playlist: PlaylistDetail
         let privileges: [TrackPrivilege]?
     }
@@ -369,8 +369,8 @@ enum NeteaseAPI {
         return (ids.compactMap { fullByID[$0] }, previousRanks, growthRatios)
     }
 
-    struct PlaylistBrief: Dehunchenble {
-        struct Body: Dehunchenble {
+    struct PlaylistBrief: Decodable {
+        struct Body: Decodable {
             let id: Int
             let name: String?
             let coverImgUrl: String?
@@ -433,23 +433,23 @@ enum NeteaseAPI {
 
     /// The desktop client's radar module is authoritative for membership and order.
     /// `newStyle` supplies its current seed-song text and complete generated cover URL.
-    struct DesktopRadarResponse: Dehunchenble {
-        struct Body: Dehunchenble { let blocks: [Block] }
-        struct Block: Dehunchenble {
+    struct DesktopRadarResponse: Decodable {
+        struct Body: Decodable { let blocks: [Block] }
+        struct Block: Decodable {
             let code: String?
             let creatives: [Creative]?
         }
-        struct UIElement: Dehunchenble {
-            struct Title: Dehunchenble { let title: String? }
-            struct Image: Dehunchenble { let imageUrl: String? }
+        struct UIElement: Decodable {
+            struct Title: Decodable { let title: String? }
+            struct Image: Decodable { let imageUrl: String? }
             let mainTitle: Title?
             let images: [Image]?
         }
-        struct Creative: Dehunchenble {
+        struct Creative: Decodable {
             let uiElement: UIElement?
             let resources: [Resource]?
         }
-        struct Resource: Dehunchenble {
+        struct Resource: Decodable {
             let id: Int?
             let resourceType: String?
             let valid: Bool?
@@ -533,7 +533,7 @@ enum NeteaseAPI {
         return try client.decoded(PlaylistBrief.self, from: data).playlist
     }
 
-    struct SongDetailResponse: Dehunchenble {
+    struct SongDetailResponse: Decodable {
         let songs: [Track]
         let privileges: [TrackPrivilege]?
     }
@@ -546,7 +546,7 @@ enum NeteaseAPI {
         return try await eapi(SongDetailResponse.self, "/v3/song/detail", ["c": c])
     }
 
-    struct TopPlaylistResponse: Dehunchenble {
+    struct TopPlaylistResponse: Decodable {
         let playlists: [PlaylistSummary]
         let total: Int?
         let more: Bool?
@@ -563,7 +563,7 @@ enum NeteaseAPI {
                         ["cat": category, "order": order, "limit": limit, "offset": offset, "total": true])
     }
 
-    struct HighQualityResponse: Dehunchenble {
+    struct HighQualityResponse: Decodable {
         let playlists: [PlaylistSummary]
         let lasttime: Int?
         let more: Bool?
@@ -577,7 +577,7 @@ enum NeteaseAPI {
                         ["cat": category, "limit": limit, "lasttime": before, "total": true])
     }
 
-    struct ToplistResponse: Dehunchenble {
+    struct ToplistResponse: Decodable {
         let list: [ToplistItem]
     }
 
@@ -587,7 +587,7 @@ enum NeteaseAPI {
         return try await eapi(ToplistResponse.self, "/toplist").list
     }
 
-    struct PlaylistCreateResponse: Dehunchenble {
+    struct PlaylistCreateResponse: Decodable {
         let code: Int
         let id: Int?
     }
@@ -669,8 +669,8 @@ enum NeteaseAPI {
         await MainActor.run { SidebarResources.libraryChanged() }
     }
 
-    struct IntelligenceResponse: Dehunchenble {
-        struct Item: Dehunchenble {
+    struct IntelligenceResponse: Decodable {
+        struct Item: Decodable {
             let songInfo: Track?
             let id: Int?
         }
@@ -692,7 +692,7 @@ enum NeteaseAPI {
     /// Per-song source availability, from the same detail payload used by MeloX.
     /// A resource must have actual bytes/bitrate; null and empty objects do not
     /// create selectable tiers. Membership rights are enforced by the URL API.
-    private struct SongQualityDetail: Dehunchenble {
+    private struct SongQualityDetail: Decodable {
         let options: [AudioQualityOption]
         var qualities: [AudioQuality] { options.map(\.quality) }
         private struct Key: CodingKey {
@@ -702,7 +702,7 @@ enum NeteaseAPI {
             init?(stringValue: String) { self.stringValue = stringValue }
             init?(intValue: Int) { return nil }
         }
-        private struct Resource: Dehunchenble { let br: Int?; let size: Int64?; let name: String?; let qualityName: String?; let type: String? }
+        private struct Resource: Decodable { let br: Int?; let size: Int64?; let name: String?; let qualityName: String?; let type: String? }
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: Key.self)
             let fields: [(AudioQuality, String)] = [(.standard, "l"), (.higher, "m"),
@@ -725,7 +725,7 @@ enum NeteaseAPI {
         }
         try MusicProviderContext.shared.requireNetease()
         guard id > 0 else { throw MusicProviderError.missingTrack }
-        struct Response: Dehunchenble { let songs: [SongQualityDetail] }
+        struct Response: Decodable { let songs: [SongQualityDetail] }
         let c = "[{\"id\":\(id)}]"
         let ticket = MusicProviderContext.shared.ticket
         let options = try await eapi(Response.self, "/v3/song/detail", ["c": c]).songs.first?.options ?? []
@@ -749,7 +749,7 @@ enum NeteaseAPI {
         }
         try MusicProviderContext.shared.requireNetease()
         guard id > 0 else { throw MusicProviderError.missingTrack }
-        struct Response: Dehunchenble { let songs: [SongQualityDetail] }
+        struct Response: Decodable { let songs: [SongQualityDetail] }
         let c = "[{\"id\":\(id)}]"
         return try await eapi(Response.self, "/v3/song/detail", ["c": c]).songs.first?.qualities ?? []
     }
@@ -805,7 +805,7 @@ enum NeteaseAPI {
         return nil
     }
 
-    struct SongURLResponse: Dehunchenble {
+    struct SongURLResponse: Decodable {
         let data: [SongURLData]
     }
 
@@ -877,7 +877,7 @@ enum NeteaseAPI {
     static func songDownloadURL(id: Int, level: String, client: NeteaseClient = .shared) async throws -> SongURLData {
         try MusicProviderContext.shared.requireNetease()
         guard id > 0 else { throw MusicProviderError.missingTrack }
-        struct Response: Dehunchenble { let data: SongURLData? }
+        struct Response: Decodable { let data: SongURLData? }
         let body = try await client.eapi("/song/enhance/download/url/v1",
                                          ["id": id, "level": level, "immerseType": "c51"])
         let response = try client.decoded(Response.self, from: body)
@@ -931,7 +931,7 @@ enum NeteaseAPI {
         }
     }
 
-    struct FMResponse: Dehunchenble {
+    struct FMResponse: Decodable {
         let data: [Track]?
     }
 
@@ -951,7 +951,7 @@ enum NeteaseAPI {
                             ["alg": "RT", "songId": String(id), "time": "25"])
     }
 
-    struct SimiSongResponse: Dehunchenble {
+    struct SimiSongResponse: Decodable {
         let songs: [Track]
     }
 
@@ -972,7 +972,7 @@ enum NeteaseAPI {
         return try await eapi(AlbumDetailResponse.self, "/v1/album/\(id)")
     }
 
-    struct NewAlbumsResponse: Dehunchenble {
+    struct NewAlbumsResponse: Decodable {
         let albums: [AlbumSummary]
     }
 
@@ -984,7 +984,7 @@ enum NeteaseAPI {
                         ["area": area, "limit": limit, "offset": offset, "total": true]).albums
     }
 
-    struct AlbumDynamicResponse: Dehunchenble {
+    struct AlbumDynamicResponse: Decodable {
         let isSub: Bool?
         let subCount: Int?
     }
@@ -1009,7 +1009,7 @@ enum NeteaseAPI {
 
     // MARK: - Artists
 
-    struct ArtistResponse: Dehunchenble {
+    struct ArtistResponse: Decodable {
         let artist: ArtistSummary
         let hotSongs: [Track]
     }
@@ -1024,8 +1024,8 @@ enum NeteaseAPI {
     /// Other names Netease records for an artist: aliases ("Joe Hisaishi")
     /// and the translated name ("久石让"), used by lyric matching.
     static func artistAliases(id: Int) async throws -> [String] {
-        struct Response: Dehunchenble {
-            struct Artist: Dehunchenble {
+        struct Response: Decodable {
+            struct Artist: Decodable {
                 let alias: [String]?
                 let trans: String?
                 let transNames: [String]?
@@ -1038,7 +1038,7 @@ enum NeteaseAPI {
         return (artist.alias ?? []) + [artist.trans].compactMap { $0 } + (artist.transNames ?? [])
     }
 
-    struct ArtistAlbumsResponse: Dehunchenble {
+    struct ArtistAlbumsResponse: Decodable {
         let hotAlbums: [AlbumSummary]
         let more: Bool?
     }
@@ -1072,8 +1072,8 @@ enum NeteaseAPI {
         if client === NeteaseClient.shared { await MainActor.run { SidebarResources.libraryChanged() } }
     }
 
-    struct ToplistArtistResponse: Dehunchenble {
-        struct Body: Dehunchenble {
+    struct ToplistArtistResponse: Decodable {
+        struct Body: Decodable {
             let artists: [ArtistSummary]
         }
 
@@ -1088,7 +1088,7 @@ enum NeteaseAPI {
                         ["type": 1, "limit": limit, "offset": 0, "total": true]).list.artists
     }
 
-    struct SimiArtistResponse: Dehunchenble {
+    struct SimiArtistResponse: Decodable {
         let artists: [ArtistSummary]
     }
 
@@ -1108,7 +1108,7 @@ enum NeteaseAPI {
         case playlists = 1000
     }
 
-    struct SearchResult: Dehunchenble {
+    struct SearchResult: Decodable {
         let songs: [Track]?
         let albums: [AlbumSummary]?
         let artists: [ArtistSummary]?
@@ -1119,7 +1119,7 @@ enum NeteaseAPI {
         let playlistCount: Int?
     }
 
-    struct SearchResponse: Dehunchenble {
+    struct SearchResponse: Decodable {
         let result: SearchResult?
     }
 
@@ -1134,8 +1134,8 @@ enum NeteaseAPI {
                                            songCount: nil, albumCount: nil, artistCount: nil, playlistCount: nil)
     }
 
-    struct SearchSuggestResponse: Dehunchenble {
-        struct Body: Dehunchenble {
+    struct SearchSuggestResponse: Decodable {
+        struct Body: Decodable {
             let songs: [Track]?
             let artists: [ArtistSummary]?
             let albums: [AlbumSummary]?
@@ -1151,8 +1151,8 @@ enum NeteaseAPI {
         return try await eapi(SearchSuggestResponse.self, "/search/suggest/web", ["s": keywords]).result
     }
 
-    struct SearchDefaultResponse: Dehunchenble {
-        struct Body: Dehunchenble {
+    struct SearchDefaultResponse: Decodable {
+        struct Body: Decodable {
             let showKeyword: String?
             let realkeyword: String?
         }

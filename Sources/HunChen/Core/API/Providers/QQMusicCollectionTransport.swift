@@ -151,7 +151,7 @@ actor QQMusicCollectionTransport {
         return ready
     }
 
-    private struct Device: HunChenble {
+    private struct Device: Codable {
         let openID: String
         let androidID: String
         let fingerprint: String

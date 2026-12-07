@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 @testable import HunChenCore
 
-private struct DecodeProbe: HunChenble {
+private struct DecodeProbe: Codable {
     @TaskLocal static var onDecode: (@Sendable () -> Void)?
     let value: String
     init(_ value: String) { self.value = value }
