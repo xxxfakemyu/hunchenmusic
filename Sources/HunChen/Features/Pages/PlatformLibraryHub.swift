@@ -152,7 +152,21 @@ struct PlatformLibraryHub: View {
     // MARK: - 动作
 
     private func open(_ playlist: PlaylistSummary, in provider: MusicProvider) {
-        if account.provider == provider || provider.canonical == account.provider.canonical {
+        let sameProvider = account.provider == provider || provider.canonical == account.provider.canonical
+        if playlist.isLikedSongsList {
+            if sameProvider { openDestination(.sidebar(.likedSongs)); return }
+            switchingProvider = provider
+            Task {
+                await account.changeProvider(provider)
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                await MainActor.run {
+                    switchingProvider = nil
+                    openDestination(.sidebar(.likedSongs))
+                }
+            }
+            return
+        }
+        if sameProvider {
             openDestination(.playlist(playlist.id))
             return
         }

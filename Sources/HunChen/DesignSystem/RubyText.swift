@@ -101,6 +101,8 @@ enum RubyAttributedString {
     private static func font(
         _ size: CGFloat, _ weight: PlatformFont.Weight, _ rounded: Bool
     ) -> PlatformFont {
+        let name = UIStyleStore.shared.fontName
+        if !name.isEmpty, let custom = PlatformFont(name: name, size: size) { return custom }
         let base = PlatformFont.systemFont(ofSize: size, weight: weight)
         guard rounded, let descriptor = base.fontDescriptor.withDesign(.rounded) else { return base }
         #if os(macOS)

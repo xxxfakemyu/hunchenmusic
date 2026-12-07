@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// 「推荐」顶部的每个音源一张大卡，点谁就切到谁的推荐。
+/// 「专属精选推荐」：每个已登录音源一张大卡，文案是音乐推荐本身，
+/// 不是某个歌单的名字。
 struct HomePlatformRecommendationCards: View {
     @EnvironmentObject private var account: AccountStore
-    @Environment(\.openDestination) private var openDestination
     @ObservedObject private var store = PlatformLibrarySnapshotStore.shared
     @ObservedObject private var manager = MusicAccountManager.shared
     @State private var switching: MusicProvider?
@@ -15,13 +15,12 @@ struct HomePlatformRecommendationCards: View {
 
     var body: some View {
         if !providers.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 Text("专属精选推荐")
-                    .appFont(size: 15, weight: .semibold)
-                    .foregroundStyle(.secondary)
+                    .appFont(size: 21, weight: .bold)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
+                    HStack(spacing: 14) {
                         ForEach(providers, id: \.rawValue) { provider in
                             card(provider)
                         }
@@ -44,26 +43,29 @@ struct HomePlatformRecommendationCards: View {
             ZStack(alignment: .topLeading) {
                 LinearGradient(colors: provider.brandColors, startPoint: .topLeading, endPoint: .bottomTrailing)
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 5) {
                         Image(systemName: "music.note")
-                            .appFont(size: 10, weight: .bold)
-                        Text(provider.shortName)
-                            .appFont(size: 12, weight: .semibold)
+                            .font(.system(size: 11, weight: .bold))
+                        Text(provider.badgeName)
+                            .appFont(size: 13, weight: .semibold)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(.white.opacity(0.22)))
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(.white.opacity(0.18)))
 
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 12)
 
-                    Text("\(provider.shortName)推荐")
-                        .appFont(size: 22, weight: .bold)
+                    Text(provider.recommendationTitle)
+                        .appFont(size: 30, weight: .bold)
                         .foregroundStyle(.white)
-                    Text(store.snapshot(for: provider)?.playlists.first?.name ?? "根据你的口味，一首接一首")
+
+                    Spacer(minLength: 12)
+
+                    Text(provider.recommendationCaption)
                         .appFont(size: 12)
-                        .foregroundStyle(.white.opacity(0.75))
-                        .lineLimit(1)
+                        .foregroundStyle(.white.opacity(0.78))
+                        .lineLimit(2)
                 }
                 .foregroundStyle(.white)
                 .padding(14)
@@ -74,9 +76,36 @@ struct HomePlatformRecommendationCards: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 }
             }
-            .frame(width: 250, height: 158)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .frame(width: 232, height: 300)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+}
+
+extension MusicProvider {
+    var badgeName: String {
+        switch self {
+        case .netease: return "网易云"
+        case .qq: return "QQ 音乐"
+        case .kugou, .kugouConcept: return "酷狗"
+        case .qishui: return "汽水"
+        }
+    }
+
+    var recommendationTitle: String {
+        switch self {
+        case .netease: return "网易云推荐"
+        case .qq: return "每日推荐"
+        case .kugou, .kugouConcept: return "酷狗推荐"
+        case .qishui: return "汽水推荐"
+        }
+    }
+
+    var recommendationCaption: String {
+        switch self {
+        case .netease, .qq, .kugou, .kugouConcept: return "专属推荐\n根据你的口味，一首接一首"
+        case .qishui: return "连续推荐\n根据你的口味，一首接一首"
+        }
     }
 }

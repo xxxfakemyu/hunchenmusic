@@ -824,7 +824,7 @@ public struct IOSMainWindow: View {
     @State private var libraryPath: [Destination] = []
     @State private var iPadPath: [Destination] = []
 
-    public init() {}
+    public init() { _ = FontManager.shared }
 
     public var body: some View {
         presentationRoot

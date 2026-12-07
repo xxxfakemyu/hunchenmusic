@@ -308,10 +308,16 @@ private struct StandardHomeView: View {
     }
 
     private var homeBody: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HomePlatformRecommendationCards()
-                .padding(.horizontal, 16)
-            loadedBody
+        Group {
+            if phoneLayout.isEnabled {
+                PhoneRecommendationPage()
+            } else {
+                VStack(alignment: .leading, spacing: 18) {
+                    HomePlatformRecommendationCards()
+                        .padding(.horizontal, 16)
+                    loadedBody
+                }
+            }
         }
     }
 
@@ -827,7 +833,7 @@ struct CoverCardBody: View {
                 }
 
             Text(title)
-                .font(Theme.Typography.body.weight(.medium))
+                .appFont(size: 15, weight: .medium)
                 .lineLimit(2, reservesSpace: reservesTitleSpace)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
@@ -835,7 +841,7 @@ struct CoverCardBody: View {
                 .frame(maxWidth: flexibleWidth ? .infinity : size, alignment: .leading)
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
-                    .font(Theme.Typography.caption)
+                    .appFont(size: 12)
                     .lineLimit(1)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: flexibleWidth ? .infinity : size, alignment: .leading)

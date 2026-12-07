@@ -199,12 +199,26 @@ private final class NavigationGlassController: UIViewController {
             appearance.shadowColor = UIColor.white.withAlphaComponent(
                 GlassSurfaceStyle.highlightOpacity(dark: dark) * 0.35)
         }
+        let fontName = UIStyleStore.shared.fontName
+        if !fontName.isEmpty,
+           let large = UIFont(name: fontName, size: 34),
+           let title = UIFont(name: fontName, size: 17) {
+            appearance.largeTitleTextAttributes = [.font: large]
+            appearance.titleTextAttributes = [.font: title]
+        }
         bar.standardAppearance = appearance
         // At the scroll edge, match the page without a material tint or seam.
         let scrollEdge = UINavigationBarAppearance()
         scrollEdge.configureWithOpaqueBackground()
         scrollEdge.backgroundColor = pageBackground ?? .systemBackground
         scrollEdge.shadowColor = .clear
+        let fontName = UIStyleStore.shared.fontName
+        if !fontName.isEmpty,
+           let large = UIFont(name: fontName, size: 34),
+           let title = UIFont(name: fontName, size: 17) {
+            scrollEdge.largeTitleTextAttributes = [.font: large]
+            scrollEdge.titleTextAttributes = [.font: title]
+        }
         bar.scrollEdgeAppearance = scrollEdge
         bar.compactAppearance = appearance
         bar.compactScrollEdgeAppearance = scrollEdge
