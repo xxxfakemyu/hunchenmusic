@@ -1,91 +1,18 @@
 import SwiftUI
 
-/// 「推荐」手机页：音源大卡 → 每个平台自己的推荐歌单（横向每屏三张）
-/// → 听歌模式格子。
+/// 「推荐」手机页：音源大卡（每张就是该平台的推荐入口）→ 听歌模式格子。
 struct PhoneRecommendationPage: View {
     @EnvironmentObject private var account: AccountStore
-    @Environment(\.openDestination) private var openDestination
-    @ObservedObject private var store = PlatformLibrarySnapshotStore.shared
-    @ObservedObject private var manager = MusicAccountManager.shared
     private let player = PlayerService.shared
-    @State private var switching: MusicProvider?
-
-    private var providers: [MusicProvider] {
-        let logged = Set(manager.accounts.map(\.provider))
-        return MusicProvider.allCases.filter { logged.contains($0) || store.snapshot(for: $0) != nil }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             HomePlatformRecommendationCards()
 
-            ForEach(providers, id: \.rawValue) { provider in
-                playlistSection(provider)
-            }
-
             listeningModes
         }
         .padding(.vertical, 4)
         .padding(.bottom, 48)
-    }
-
-    // MARK: - 平台推荐歌单
-
-    private func playlistSection(_ provider: MusicProvider) -> some View {
-        let recommended = store.snapshot(for: provider)?.recommended ?? []
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Text("\(provider.shortName) · 推荐歌单")
-                    .appFont(size: 19, weight: .bold)
-                if switching == provider { ProgressView().scaleEffect(0.8) }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 16)
-
-            if recommended.isEmpty {
-                Text("切到 \(provider.shortName) 刷新一次后显示它的推荐")
-                    .appFont(size: 12)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 16)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 12) {
-                        ForEach(recommended.prefix(12)) { playlist in
-                            Button {
-                                open(playlist, provider: provider)
-                            } label: {
-                                CoverCardBody(coverURL: URL(string: playlist.coverURL ?? ""),
-                                              playlistID: playlist.id,
-                                              title: playlist.name,
-                                              subtitle: playlist.copywriter?.isEmpty == false ? playlist.copywriter! : "\(playlist.playCount) 次播放",
-                                              size: 112,
-                                              cornerRadius: 12)
-                                    .frame(width: 112)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 2)
-                }
-            }
-        }
-    }
-
-    private func open(_ playlist: PlaylistSummary, provider: MusicProvider) {
-        if account.provider == provider || provider.canonical == account.provider.canonical {
-            openDestination(.playlist(playlist.id))
-            return
-        }
-        switching = provider
-        Task {
-            await account.changeProvider(provider)
-            try? await Task.sleep(nanoseconds: 500_000_000)
-            await MainActor.run {
-                switching = nil
-                openDestination(.playlist(playlist.id))
-            }
-        }
     }
 
     // MARK: - 听歌模式
@@ -100,14 +27,13 @@ struct PhoneRecommendationPage: View {
             }
             .padding(.horizontal, 16)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(Self.modes, id: \.title) { mode in
-                        modeTile(mode)
-                    }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4),
+                      spacing: 10) {
+                ForEach(Self.modes, id: \.title) { mode in
+                    modeTile(mode)
                 }
-                .padding(.horizontal, 16)
             }
+            .padding(.horizontal, 16)
         }
     }
 
@@ -128,7 +54,7 @@ struct PhoneRecommendationPage: View {
                     .foregroundStyle(.white)
                     .padding(8)
             }
-            .frame(width: 84, height: 84)
+            .aspectRatio(1, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)

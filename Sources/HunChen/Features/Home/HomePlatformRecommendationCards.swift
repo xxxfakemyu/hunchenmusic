@@ -61,7 +61,7 @@ struct HomePlatformRecommendationCards: View {
                     Spacer(minLength: 12)
 
                     Text(provider.recommendationTitle)
-                        .appFont(size: 30, weight: .bold)
+                        .appFont(size: 26, weight: .bold)
                         .foregroundStyle(.white)
 
                     Spacer(minLength: 12)
@@ -80,7 +80,7 @@ struct HomePlatformRecommendationCards: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 }
             }
-            .frame(width: 232, height: 300)
+            .frame(width: 186, height: 264)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
