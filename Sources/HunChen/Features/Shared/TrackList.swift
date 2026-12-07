@@ -363,7 +363,7 @@ struct TrackRow: View {
         guard let subtitle = track.subtitle, !subtitle.isEmpty, !isCompact else { return title }
         // One text run truncates once, after giving the main title its full width.
         return title + Text("  (\(subtitle))")
-            .appFont(size: 12)
+            .font(.app(size: 12))
             .foregroundColor(Color.secondary.opacity(0.6))
     }
 
