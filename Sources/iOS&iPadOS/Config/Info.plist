@@ -19,7 +19,7 @@
         <string>audio</string>
     </array>
     <!-- Expose the app's Documents folder in the Files app (On My iPhone ▸
-         Coda) so a downloaded update IPA is findable and can be imported into
+         HunChen) so a downloaded update IPA is findable and can be imported into
          a signing tool. (#73, #50) -->
     <key>UIFileSharingEnabled</key>
     <true/>
@@ -33,10 +33,10 @@
     <!-- Custom keys cannot come from INFOPLIST_KEY_ build settings (Xcode only
          maps keys it knows), so they are declared here and expanded from
          Config/AppIdentity.xcconfig at build time. -->
-    <key>CodaReleaseRepository</key>
-    <string>$(CODA_REPOSITORY)</string>
-    <key>CodaDeveloperName</key>
-    <string>$(CODA_DEVELOPER_NAME)</string>
+    <key>HunChenReleaseRepository</key>
+    <string>$(HUNCHEN_REPOSITORY)</string>
+    <key>HunChenDeveloperName</key>
+    <string>$(HUNCHEN_DEVELOPER_NAME)</string>
     <!-- CarPlay is deliberately absent from this file. UISupportsCarPlay and the
          CPTemplateApplicationSceneSessionRoleApplication scene declaration are injected
          into a generated copy of this plist by `make configure-carplay`, because the

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/icon.png" width="120" alt="应用图标">
+  <img src="assets/icon.png" width="120" alt="应用图标">
 </p>
 
 <h1 align="center">昏沉音乐</h1>
@@ -31,12 +31,12 @@
 ## 目录结构
 
 ```
-Sources/Coda/         核心：播放、歌词、各平台 API、设计系统
+Sources/HunChen/         核心：播放、歌词、各平台 API、设计系统
 Sources/iOS&iPadOS/   iOS / iPadOS 外壳与配置
 Sources/MacOS/        macOS 入口
 ios/                  XcodeGen 工程描述（project.yml）
 Config/               包标识与品牌配置
-docs/                 架构说明、截图、发布文档
+assets/               图标等静态资源
 ThirdPartyNotices/    第三方组件与参考项目声明
 ```
 
@@ -50,7 +50,7 @@ swift build
 
 # 生成 iOS 工程并编译
 cd ios && xcodegen generate
-xcodebuild -project CodaIOS.xcodeproj -scheme CodaIOS \
+xcodebuild -project HunChenIOS.xcodeproj -scheme HunChenIOS \
   -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO
 ```
 

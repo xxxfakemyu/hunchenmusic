@@ -51,8 +51,8 @@ MIN_OS="$(setting IPHONEOS_DEPLOYMENT_TARGET)"
 
 REPO="${GITHUB_REPOSITORY:-$REPO}"
 RELEASE_BASE="https://github.com/$REPO/releases/download/v$VERSION"
-ICON_URL="https://raw.githubusercontent.com/$REPO/main/docs/assets/icon.png"
-TINT="#EC4949" # Theme.accent — Sources/Coda/DesignSystem/Theme.swift
+ICON_URL="https://raw.githubusercontent.com/$REPO/main/assets/icon.png"
+TINT="#EC4949" # Theme.accent — Sources/HunChen/DesignSystem/Theme.swift
 SIZE="$(wc -c < "$IPA" | tr -d '[:space:]')"
 DATE="$(date -u +%Y-%m-%d)"
 
