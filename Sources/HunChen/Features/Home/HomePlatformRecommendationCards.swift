@@ -39,7 +39,7 @@ struct HomePlatformRecommendationCards: View {
         Button {
             guard isLogged(provider) else {
                 Task {
-                    try? await manager.activateProvider(provider)
+                    try? await manager.activateProvider(provider, preservingPlayback: true)
                     openLogin()
                 }
                 return
@@ -50,7 +50,7 @@ struct HomePlatformRecommendationCards: View {
             }
             switching = provider
             Task {
-                try? await manager.activateProvider(provider)
+                try? await manager.activateProvider(provider, preservingPlayback: true)
                 await MainActor.run { switching = nil }
             }
         } label: {

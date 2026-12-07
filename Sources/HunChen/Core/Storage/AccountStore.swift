@@ -86,7 +86,7 @@ final class AccountStore: ObservableObject {
         }
     }
 
-    func changeProvider(_ value: MusicProvider) async {
+    func changeProvider(_ value: MusicProvider, preservingPlayback: Bool = false) async {
         bootstrapGeneration += 1
         cancelPlaylistSync()
         provider = value
@@ -97,8 +97,10 @@ final class AccountStore: ObservableObject {
         likedTrackIDs = []; userPlaylists = []; likedAlbums = []; likedArtists = []
         libraryRefresh.invalidate(); sublistsRefresh.invalidate()
         SidebarResources.resetAccount()
-        PlayerService.shared.activateAccount(scope: offlineScope)
-        DownloadManager.shared.activate(accountScope: offlineScope)
+        if !preservingPlayback {
+            PlayerService.shared.activateAccount(scope: offlineScope)
+            DownloadManager.shared.activate(accountScope: offlineScope)
+        }
         await bootstrap()
     }
 

@@ -290,15 +290,15 @@ final class MusicAccountManager: ObservableObject {
     }
 
     /// 按平台静默切换：优先恢复该平台已保存的账号，凭据跟着一起换。
-    func activateProvider(_ provider: MusicProvider) async throws {
+    func activateProvider(_ provider: MusicProvider, preservingPlayback: Bool = false) async throws {
         if let item = accounts.first(where: { $0.provider == provider }) {
-            try await select(item)
+            try await select(item, preservingPlayback: preservingPlayback)
         } else {
-            await activate(provider)
+            await activate(provider, preservingPlayback: preservingPlayback)
         }
     }
 
-    func select(_ item: MusicAccount) async throws {
+    func select(_ item: MusicAccount, preservingPlayback: Bool = false) async throws {
         guard !isSwitching, item.id != currentID else { return }
         try rememberCurrent()
         isSwitching = true
@@ -310,7 +310,7 @@ final class MusicAccountManager: ObservableObject {
         case .qishui: try QishuiMusicAPI.shared.restore(item.credentials)
         case .kugou, .kugouConcept: KugouMusicAuth.shared.restore(item.credentials, concept: item.provider == .kugouConcept)
         }
-        await activate(item.provider)
+        await activate(item.provider, preservingPlayback: preservingPlayback)
     }
     func saveAndActivate(provider: MusicProvider, credentials: [String: String], nickname: String) async throws {
         guard provider != .netease, !isSwitching else { throw MusicProviderError.unsupported }
@@ -387,10 +387,10 @@ final class MusicAccountManager: ObservableObject {
         currentID == item.id ? "已登录\(item.nickname)" : "已添加\(item.nickname)，可在账号列表中切换"
     }
 
-    private func activate(_ provider: MusicProvider) async {
-        PlayerService.shared.resetForMusicAccountChange()
+    private func activate(_ provider: MusicProvider, preservingPlayback: Bool = false) async {
+        if !preservingPlayback { PlayerService.shared.resetForMusicAccountChange() }
         MusicProviderContext.shared.activate(provider)
-        await AccountStore.shared.changeProvider(provider)
+        await AccountStore.shared.changeProvider(provider, preservingPlayback: preservingPlayback)
     }
     func forgetCurrent() throws {
         guard let id = currentID else { return }
