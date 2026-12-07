@@ -1,4 +1,8 @@
 import SwiftUI
+import PhotosUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// 「音乐库」：按平台分段，每段是该平台自己的头像、昵称与歌单。
 struct PlatformLibraryHub: View {
@@ -8,6 +12,9 @@ struct PlatformLibraryHub: View {
     @ObservedObject private var manager = MusicAccountManager.shared
 
     @State private var switchingProvider: MusicProvider?
+    @State private var showingIdentityEditor = false
+    @AppStorage("library.customName") private var customName = ""
+    @AppStorage("library.customAvatar") private var customAvatarFile = ""
 
     private var providers: [MusicProvider] {
         let logged = Set(manager.accounts.map(\.provider))
@@ -27,14 +34,25 @@ struct PlatformLibraryHub: View {
                 emptyState
             }
         }
+        .sheet(isPresented: $showingIdentityEditor) {
+            LibraryIdentityEditor(name: $customName, avatarFile: $customAvatarFile)
+        }
     }
 
     // MARK: - 顶部账号
 
     private var hero: some View {
         HStack(alignment: .center, spacing: 14) {
-            avatar(url: account.profile?.avatarUrl, size: 62)
-                .overlay(Circle().strokeBorder(.primary.opacity(0.08)))
+            Button { showingIdentityEditor = true } label: {
+                customAvatar(size: 62)
+                    .overlay(Circle().strokeBorder(.primary.opacity(0.08)))
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "pencil.circle.fill")
+                            .font(.system(size: 17))
+                            .foregroundStyle(.white, Theme.accent)
+                    }
+            }
+            .buttonStyle(.plain)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 5) {
@@ -45,7 +63,7 @@ struct PlatformLibraryHub: View {
                 }
                 .foregroundStyle(.secondary)
 
-                Text(account.profile?.nickname ?? "未登录")
+                Text(customName.isEmpty ? (account.profile?.nickname ?? "未登录") : customName)
                     .appFont(size: 24, weight: .bold)
                     .lineLimit(1)
 
@@ -203,5 +221,85 @@ struct PlatformLibraryHub: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+    }
+
+    @ViewBuilder
+    private func customAvatar(size: CGFloat) -> some View {
+        if !customAvatarFile.isEmpty, let image = Self.storedAvatar(named: customAvatarFile) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: size, height: size)
+                .clipShape(Circle())
+        } else {
+            avatar(url: account.profile?.avatarUrl, size: size)
+        }
+    }
+
+    static func avatarDirectory() -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("LibraryAvatar", isDirectory: true)
+    }
+
+    static func storedAvatar(named name: String) -> UIImage? {
+        UIImage(contentsOfFile: avatarDirectory().appendingPathComponent(name).path)
+    }
+}
+
+/// 自定义音乐库顶部的头像与昵称，切账号也不会变。
+struct LibraryIdentityEditor: View {
+    @Binding var name: String
+    @Binding var avatarFile: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var pickerItem: PhotosPickerItem?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("昵称") {
+                    TextField("显示名称", text: $name)
+                }
+                Section("头像") {
+                    PhotosPicker(selection: $pickerItem, matching: .images) {
+                        Text(avatarFile.isEmpty ? "选择图片" : "更换图片")
+                    }
+                    if !avatarFile.isEmpty, let image = PlatformLibraryHub.storedAvatar(named: avatarFile) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 64, height: 64)
+                            .clipShape(Circle())
+                    }
+                    if !avatarFile.isEmpty {
+                        Button("恢复默认头像", role: .destructive) { avatarFile = "" }
+                    }
+                }
+            }
+            .navigationTitle("音乐库资料")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+            .onChange(of: pickerItem) { item in
+                guard let item else { return }
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self),
+                       let image = UIImage(data: data) {
+                        save(image)
+                    }
+                }
+            }
+        }
+    }
+
+    private func save(_ image: UIImage) {
+        let dir = PlatformLibraryHub.avatarDirectory()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = "library-avatar.jpg"
+        guard let data = image.jpegData(compressionQuality: 0.85) else { return }
+        try? data.write(to: dir.appendingPathComponent(file), options: .atomic)
+        avatarFile = file
     }
 }
