@@ -1,0 +1,60 @@
+name: flutter-unsigned-ipa
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate iOS project
+        run: |
+          flutter create --org app.HunChen --project-name hunchenflutter --platforms=ios build_hc
+
+      - name: Overlay our sources
+        run: |
+          rm -rf build_hc/lib
+          mkdir -p build_hc/lib
+          cp -R flutter_app/lib/. build_hc/lib/
+          cp flutter_app/pubspec.yaml build_hc/pubspec.yaml
+          cp -R flutter_app/assets build_hc/assets
+          cd build_hc && flutter pub get
+
+      - name: Set display name
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName HunChen" build_hc/ios/Runner/Info.plist || true
+
+      - name: Install native audio channel
+        run: |
+          cp flutter_app/ios_native/AppDelegate.swift build_hc/ios/Runner/AppDelegate.swift
+
+      - name: Build unsigned
+        run: |
+          cd build_hc
+          flutter build ios --release --no-codesign -v 2>&1
+
+      - name: Package ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build_hc/build/ios/iphoneos/Runner.app out/Payload/
+          cd out && zip -qry HunChen-flutter-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HunChen-flutter-ipa
+          path: out/HunChen-flutter-unsigned.ipa
