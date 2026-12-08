@@ -34,6 +34,15 @@ private struct ExploreCategoryShelf: View {
     /// Same cover size as the home shelves and radar cards.
     private var cardWidth: CGFloat { HomeLayout.coverSize }
 
+    /// 一屏四张的封面边长，与推荐页同一算法。
+    private var cardSide: CGFloat {
+        #if os(iOS)
+        max(64, (UIScreen.main.bounds.width - 32 - 3 * 10) / 4)
+        #else
+        78
+        #endif
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: HomeLayout.headerSpacing) {
             SectionHeader(title: LocalizedStringKey(category), action: {
@@ -54,6 +63,24 @@ private struct ExploreCategoryShelf: View {
                 Text("暂无歌单")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 120)
+            } else if phoneLayout.isEnabled {
+                // 手机端与「推荐」页同一套：三行四列、只留封面、横向滑动。
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHGrid(rows: Array(repeating: GridItem(.fixed(cardSide), spacing: 10, alignment: .top), count: 3),
+                              alignment: .top, spacing: 10) {
+                        ForEach(model.playlists) { playlist in
+                            NavigationLink(value: Destination.playlist(playlist.id)) {
+                                CachedAsyncImage(url: URL(string: playlist.coverURL ?? "")) {
+                                    Color.primary.opacity(0.08)
+                                }
+                                .frame(width: cardSide, height: cardSide)
+                                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, phoneLayout.contentInset)
+                }
             } else {
                 HomeCoverShelf(items: model.playlists, loading: pageLoading, cardWidth: cardWidth) { playlist in
                     NavigationLink(value: Destination.playlist(playlist.id)) {

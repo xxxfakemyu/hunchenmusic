@@ -46,8 +46,8 @@ extension View {
     }
 
     @ViewBuilder
-    func appNavigationBarBackground() -> some View {
-        modifier(AppNavigationBarBackground())
+    func appNavigationBarBackground(hidesBar: Bool = false) -> some View {
+        modifier(AppNavigationBarBackground(hidesBar: hidesBar))
     }
 }
 
@@ -96,6 +96,8 @@ private struct AppRootNavigationTitle: ViewModifier {
 }
 
 private struct AppNavigationBarBackground: ViewModifier {
+    /// 根页面自己画标题，需要把系统导航栏整条收掉；被 push 的页面仍要显示返回条。
+    var hidesBar = false
     @State private var mainTitleHidden: Bool?
     @State private var pageBackground: Color?
     var phoneLayout = PhonePageLayout()
@@ -106,7 +108,7 @@ private struct AppNavigationBarBackground: ViewModifier {
         titleTracking(content)
             #if os(iOS)
             .toolbarRole(.navigationStack)
-            .toolbar(phoneLayout.isEnabled ? .visible : .hidden, for: .navigationBar)
+            .toolbar(phoneLayout.isEnabled && !hidesBar ? .visible : .hidden, for: .navigationBar)
             .modifier(PhoneNavigationGlass(backgroundColor: pageBackground))
             #else
             // MainWindowConfigurator controls NSToolbar visibility. Hiding the

@@ -321,7 +321,7 @@ extension View {
     }
 
     func appDestinations() -> some View {
-        appNavigationBarBackground()
+        appNavigationBarBackground(hidesBar: true)
             .modifier(DestinationsModifier())
     }
 }
