@@ -212,7 +212,7 @@ struct PhoneDockBar: View {
             }
     }
 
-    private func glass<S: Shape>(_ shape: S) -> some View {
+    private func glass<S: InsettableShape>(_ shape: S) -> some View {
         DockGlassBackground(shape: shape)
             .shadow(color: .black.opacity(0.22), radius: 14, y: 6)
     }
@@ -220,7 +220,7 @@ struct PhoneDockBar: View {
 
 /// 毛玻璃底：正常模式半透明，系统开了「降低透明度」就换成不透明底，
 /// 两种情况文字都保持足够对比，不会糊成一团。
-struct DockGlassBackground<S: Shape>: View {
+struct DockGlassBackground<S: InsettableShape>: View {
     let shape: S
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
