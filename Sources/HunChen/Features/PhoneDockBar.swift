@@ -110,7 +110,7 @@ struct PhoneDockBar: View {
                 PlayerPlayPauseButton(
                     isPlaying: player.isPlaying,
                     isLoading: player.showsPlaybackLoading,
-                    size: 17, width: 32, tint: .primary, height: 32,
+                    size: 17, width: 32, tint: Color.primary, height: 32,
                     action: player.togglePlayPause
                 )
                 .disabled(!player.hasCurrentTrack)
