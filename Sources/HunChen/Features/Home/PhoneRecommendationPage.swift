@@ -42,11 +42,11 @@ struct PhoneRecommendationPage: View {
                         .padding(.horizontal, 16)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHGrid(rows: Array(repeating: GridItem(.fixed(188), spacing: 14, alignment: .top), count: 3),
-                                  alignment: .top, spacing: 12) {
+                        LazyHGrid(rows: Array(repeating: GridItem(.fixed(96), spacing: 10, alignment: .top), count: 3),
+                                  alignment: .top, spacing: 10) {
                             ForEach(items) { item in
                                 card(item)
-                                    .frame(width: 108)
+                                    .frame(width: 82)
                             }
                         }
                         .padding(.horizontal, 16)
@@ -63,34 +63,21 @@ struct PhoneRecommendationPage: View {
         Button {
             open(item)
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                ZStack(alignment: .topLeading) {
-                    CachedAsyncImage(url: URL(string: item.playlist.coverURL ?? "")) {
-                        Color.primary.opacity(0.08)
-                    }
-                    .aspectRatio(1, contentMode: .fill)
-
-                    Text(item.provider.badgeName)
-                        .appFont(size: 10, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(.black.opacity(0.35)))
-                        .padding(6)
+            ZStack(alignment: .topLeading) {
+                CachedAsyncImage(url: URL(string: item.playlist.coverURL ?? "")) {
+                    Color.primary.opacity(0.08)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: 82, height: 82)
 
-                Text(item.playlist.name)
-                    .appFont(size: 13, weight: .medium)
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-
-                Text("\(item.playlist.trackCount) 首歌曲")
-                    .appFont(size: 11)
-                    .foregroundStyle(.secondary)
+                Text(item.provider.badgeName)
+                    .appFont(size: 9, weight: .semibold)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(.black.opacity(0.35)))
+                    .padding(5)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
         .buttonStyle(.plain)
     }

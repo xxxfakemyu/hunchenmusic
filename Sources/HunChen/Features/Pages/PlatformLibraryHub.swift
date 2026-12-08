@@ -23,7 +23,7 @@ struct PlatformLibraryHub: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 16) {
             hero
 
             ForEach(providers, id: \.rawValue) { provider in
@@ -96,7 +96,7 @@ struct PlatformLibraryHub: View {
     private func platformSection(_ provider: MusicProvider) -> some View {
         let snapshot = store.snapshot(for: provider)
         let playlists = (snapshot?.playlists ?? []).filter { !$0.isLikedSongsList || $0.trackCount > 0 }
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 avatar(url: snapshot?.avatarURL ?? (provider == account.provider ? account.profile?.avatarUrl : nil), size: 28)
                 Text(provider.shortName)
@@ -133,13 +133,11 @@ struct PlatformLibraryHub: View {
                             Button {
                                 open(playlist, in: provider)
                             } label: {
-                                CoverCardBody(coverURL: URL(string: playlist.coverURL ?? ""),
-                                              playlistID: playlist.id,
-                                              title: playlist.name,
-                                              subtitle: "\(playlist.trackCount) 首歌曲",
-                                              size: 112,
-                                              cornerRadius: 12)
-                                    .frame(width: 112)
+                                CachedAsyncImage(url: URL(string: playlist.coverURL ?? "")) {
+                                    Color.primary.opacity(0.08)
+                                }
+                                .frame(width: 96, height: 96)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             }
                             .buttonStyle(.plain)
                         }
