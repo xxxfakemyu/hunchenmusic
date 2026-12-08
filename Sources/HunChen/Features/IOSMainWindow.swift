@@ -820,7 +820,6 @@ public struct IOSMainWindow: View {
 
     @State private var showLogin = false
     @State private var showsLibrarySheet = false
-    @State private var dockCompact = false
     @State private var homePath: [Destination] = []
     @State private var searchPath: [Destination] = []
     @State private var libraryPath: [Destination] = []
@@ -1072,15 +1071,10 @@ public struct IOSMainWindow: View {
                     .padding(.bottom, 8)
                     .zIndex(10)
             } else {
-                PhoneDockBar(selection: $selectedTab, compact: $dockCompact, onSelect: popToRoot)
+                PhoneDockBar(selection: $selectedTab, onSelect: popToRoot)
                     .zIndex(10)
             }
-            libraryAvatarButton
-                .opacity(avatarVisible ? 1 : 0)
-                .allowsHitTesting(avatarVisible)
-                .zIndex(11)
         }
-        .simultaneousGesture(pullToMergeGesture)
         .ignoresSafeArea(.container, edges: .bottom)
         .animation(.easeInOut(duration: 0.16), value: selectedTab)
         .fullScreenCover(isPresented: $showsLibrarySheet) {
@@ -1128,45 +1122,6 @@ public struct IOSMainWindow: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 5)
         .modifier(LegacyTabSurface())
-    }
-
-    private var avatarVisible: Bool {
-        homePath.isEmpty && searchPath.isEmpty && dockCompact
-    }
-
-    /// 页面下拉 → Dock 拆成左圆 / 歌 / 右圆；往上推或滑回顶部 → 收回常态。
-    private var pullToMergeGesture: some Gesture {
-        DragGesture(minimumDistance: 26)
-            .onEnded { value in
-                guard abs(value.translation.height) > abs(value.translation.width) * 1.4,
-                      abs(value.translation.height) > 60 else { return }
-                let down = value.translation.height > 0
-                guard down != dockCompact else { return }
-                withAnimation(.spring(response: 0.40, dampingFraction: 0.82)) {
-                    dockCompact = down
-                }
-            }
-    }
-
-    /// 右上角头像：分离态时「我的」从这里进。
-    private var libraryAvatarButton: some View {
-        VStack {
-            HStack {
-                Spacer()
-                Button { showsLibrarySheet = true } label: {
-                    Image(systemName: "person.crop.circle")
-                        .appFont(size: 22, weight: .semibold)
-                        .foregroundStyle(.primary)
-                        .frame(width: 36, height: 36)
-                        .background(.ultraThinMaterial, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("我的")
-                .padding(.trailing, 16)
-                .padding(.top, 8)
-            }
-            Spacer()
-        }
     }
 
     /// 贴底的一整块 Dock：播放条和三个 tab 同处一块模糊玻璃里，
