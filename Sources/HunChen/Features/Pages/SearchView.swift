@@ -126,7 +126,10 @@ final class SearchViewModel: ObservableObject {
                 updateCardPage(.artists, count: result.1.artists?.count ?? 0, total: result.1.artistCount, limit: 10)
                 updateCardPage(.albums, count: result.2.albums?.count ?? 0, total: result.2.albumCount, limit: 10)
                 updateCardPage(.playlists, count: result.3.playlists?.count ?? 0, total: result.3.playlistCount, limit: 10)
-                songs = result.0.songs ?? []; artists = result.1.artists ?? []
+                let primary = result.0.songs ?? []
+                let extra = await crossProviderSongs(trimmed, limit: 20)
+                songs = Self.mergeSongs(primary: primary, extra: extra)
+                artists = result.1.artists ?? []
                 albums = result.2.albums ?? []; playlists = result.3.playlists ?? []
             default:
                 let type: NeteaseAPI.SearchType
@@ -140,7 +143,9 @@ final class SearchViewModel: ObservableObject {
                 guard !Task.isCancelled, generation == request else { return }
                 switch tab {
                 case .songs:
-                    songs = result.songs ?? []
+                    let primary = result.songs ?? []
+                    let extra = await crossProviderSongs(trimmed, limit: 30)
+                    songs = Self.mergeSongs(primary: primary, extra: extra)
                     updateSongPage(result, limit: 100)
                 case .artists:
                     artists = result.artists ?? []
@@ -159,6 +164,45 @@ final class SearchViewModel: ObservableObject {
             guard !Task.isCancelled, generation == request else { return }
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// 搜索页不再只看当前音源：另外几个平台各抓一页，失败了就跳过。
+    private func crossProviderSongs(_ keyword: String, limit: Int) async -> [Track] {
+        let current = MusicProviderContext.shared.current.canonical
+        var out: [Track] = []
+
+        if current != .netease,
+           let page = try? await NeteaseAPI.search(keyword, type: .songs, limit: limit, offset: 0) {
+            out.append(contentsOf: page.songs ?? [])
+        }
+        if current != .qq, let songs = try? await QQMusicAPI.shared.searchSongs(keyword: keyword, limit: limit) {
+            for song in songs {
+                if let track = try? PlatformMusicAPI.shared.register(song) { out.append(track) }
+            }
+        }
+        if current != .kugou, let songs = try? await KugouMusicAPI.shared.searchSongs(keyword: keyword, limit: limit) {
+            for song in songs {
+                if let track = try? PlatformMusicAPI.shared.register(song) { out.append(track) }
+            }
+        }
+        if current != .qishui,
+           let page = try? await QishuiMusicAPI.shared.search(keyword: keyword, type: .songs, limit: limit, offset: 0) {
+            for song in page.songs {
+                if let track = try? PlatformMusicAPI.shared.register(song) { out.append(track) }
+            }
+        }
+        return out
+    }
+
+    /// 当前音源的排在前面，其余平台按名字+歌手去重后接在后面。
+    static func mergeSongs(primary: [Track], extra: [Track]) -> [Track] {
+        var seen = Set(primary.map { "\($0.name)|\($0.artistNames)".lowercased() })
+        var result = primary
+        for track in extra {
+            let key = "\(track.name)|\(track.artistNames)".lowercased()
+            if seen.insert(key).inserted { result.append(track) }
+        }
+        return result
     }
 
     private func updateSongPage(_ result: NeteaseAPI.SearchResult, limit: Int) {
