@@ -820,6 +820,7 @@ public struct IOSMainWindow: View {
 
     @State private var showLogin = false
     @State private var showsLibrarySheet = false
+    @State private var dockMerged = false
     @State private var homePath: [Destination] = []
     @State private var searchPath: [Destination] = []
     @State private var libraryPath: [Destination] = []
@@ -1071,14 +1072,15 @@ public struct IOSMainWindow: View {
                     .padding(.bottom, 8)
                     .zIndex(10)
             } else {
-                PhoneDockBar(selection: $selectedTab, onSelect: popToRoot)
+                PhoneDockBar(selection: $selectedTab, merged: $dockMerged, onSelect: popToRoot)
                     .zIndex(10)
             }
             libraryAvatarButton
-                .opacity(homePath.isEmpty && searchPath.isEmpty ? 1 : 0)
-                .allowsHitTesting(homePath.isEmpty && searchPath.isEmpty)
+                .opacity(avatarVisible ? 1 : 0)
+                .allowsHitTesting(avatarVisible)
                 .zIndex(11)
         }
+        .simultaneousGesture(pullToMergeGesture)
         .ignoresSafeArea(.container, edges: .bottom)
         .animation(.easeInOut(duration: 0.16), value: selectedTab)
         .fullScreenCover(isPresented: $showsLibrarySheet) {
@@ -1128,7 +1130,25 @@ public struct IOSMainWindow: View {
         .modifier(LegacyTabSurface())
     }
 
-    /// 右上角头像：Dock 只剩「推荐 / 歌曲 / 探索」，我的从这里进。
+    private var avatarVisible: Bool {
+        homePath.isEmpty && searchPath.isEmpty && !dockMerged && selectedTab != .library
+    }
+
+    /// 页面往下拉时把播放条并进 Dock，往上推再拆开；横向留给列表自己的手势。
+    private var pullToMergeGesture: some Gesture {
+        DragGesture(minimumDistance: 26)
+            .onEnded { value in
+                guard abs(value.translation.height) > abs(value.translation.width) * 1.4,
+                      abs(value.translation.height) > 60 else { return }
+                let down = value.translation.height > 0
+                guard down != dockMerged else { return }
+                withAnimation(.spring(response: 0.40, dampingFraction: 0.82)) {
+                    dockMerged = down
+                }
+            }
+    }
+
+    /// 右上角头像：分离态时「我的」从这里进。
     private var libraryAvatarButton: some View {
         VStack {
             HStack {

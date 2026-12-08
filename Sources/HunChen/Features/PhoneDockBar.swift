@@ -4,12 +4,13 @@ import SwiftUI
 /// 在 Dock 上往下拉一下，歌曲才收进同一块胶囊里，跟视频一样再拉回去。
 struct PhoneDockBar: View {
     @Binding var selection: IOSTab
+    /// 由外层驱动：页面从顶部下拉时置 true，上推时置 false。
+    @Binding var merged: Bool
     var onSelect: (IOSTab) -> Void = { _ in }
 
     @EnvironmentObject private var player: PlayerService
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var merged = false
     @State private var cardOffset: CGFloat = 0
     @State private var pullOffset: CGFloat = 0
 
@@ -18,12 +19,13 @@ struct PhoneDockBar: View {
                     : .spring(response: 0.42, dampingFraction: 0.8)
     }
 
-    private var activeTab: IOSTab { selection == .search ? .search : .home }
+    private var activeTab: IOSTab { selection }
 
     var body: some View {
         Group {
             if merged { mergedDock } else { floatingDock }
         }
+        .animation(.spring(response: 0.40, dampingFraction: 0.82), value: merged)
         .padding(.horizontal, 18)
         .padding(.bottom, 26)
         .offset(y: min(0, pullOffset) * 0.35)
@@ -38,6 +40,7 @@ struct PhoneDockBar: View {
             songPill
             circleTab(.search, icon: "magnifyingglass", label: "探索")
         }
+        .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .bottom)))
     }
 
     private func circleTab(_ tab: IOSTab, icon: String, label: LocalizedStringKey) -> some View {
@@ -151,12 +154,14 @@ struct PhoneDockBar: View {
             HStack(spacing: 0) {
                 mergedTab(.home, icon: "house", label: "推荐")
                 mergedTab(.search, icon: "magnifyingglass", label: "探索")
+                mergedTab(.library, icon: "person.fill", label: "我的")
             }
             .padding(.horizontal, 8)
             .padding(.bottom, 6)
         }
         .background(glass(RoundedRectangle(cornerRadius: 26, style: .continuous)))
         .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .transition(.opacity.combined(with: .scale(scale: 1.04, anchor: .bottom)))
     }
 
     private func mergedTab(_ tab: IOSTab, icon: String, label: LocalizedStringKey) -> some View {
