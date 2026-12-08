@@ -1025,17 +1025,16 @@ public struct IOSMainWindow: View {
 
     /// 横屏要四个图标、自定义背景要自己的毛玻璃，这两种情况系统的液态玻璃底栏
     /// 都不合用，直接走自绘的那套。
-    /// iOS 26 一律走系统原生底栏：底栏自己带液态玻璃、滚动时会收成小胶囊，
-    /// 迷你播放器挂在系统 tabViewBottomAccessory 上，跟着底栏一起收放。
+    /// 回退：底栏回到自绘的「一整块」——播放条和三个 tab 同处一块玻璃，贴底。
     private var usesOwnChrome: Bool {
-        phoneLandscape.isOn
+        true
     }
 
     #if compiler(>=6.2)
     @available(iOS 26.0, *)
     private var iOS26TabInterface: some View {
         iOS26TabView
-            .tabBarMinimizeBehavior(.onScrollDown)
+            .tabBarMinimizeBehavior(.never)
             .modifier(MiniPlayerAccessoryModifier(
                 transitionNamespace: nowPlayingTransition,
                 colorScheme: resolvedColorScheme
@@ -1073,7 +1072,7 @@ public struct IOSMainWindow: View {
                     .padding(.bottom, 8)
                     .zIndex(10)
             } else {
-                PhoneDockBar(selection: $selectedTab, onSelect: popToRoot)
+                dockBar
                     .zIndex(10)
             }
         }
