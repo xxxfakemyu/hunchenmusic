@@ -39,7 +39,9 @@ enum UnblockResolver {
     ) async -> Resolution {
         let query = UnblockQuery(track: track)
         let origin = AudioSourceID(platform: query.origin)
-        let disabled = SettingsManager.disabledUnblockSourceIDs()
+        // 直接读 UserDefaults：解析器不在主 actor 上，拿不到 SettingsManager。
+        let disabled = Set((UserDefaults.standard.string(forKey: "settings.unblockDisabledSources") ?? "")
+            .split(separator: ",").map(String.init).filter { !$0.isEmpty })
         let usable = parallelSources.filter {
             $0.id != origin && !excluded.contains($0.id) && !disabled.contains($0.id.rawValue)
         }
