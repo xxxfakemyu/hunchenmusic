@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// 悬浮胶囊 Dock，两种形态之间用 matchedGeometry 连续变形：
-/// - 常态：上面一条歌曲胶囊（封面 / 歌名 / 上一首·播放·下一首），
-///   下面一条胶囊装「推荐 / 探索 / 我的」，跟原来底栏一样，只是悬浮起来。
-/// - 向下拖：歌曲条滑进中间变成一颗胶囊，左边剩「推荐」圆、右边剩「搜索」圆（录屏里那一幕）。
-/// - 向上推 / 滑回顶部：再合回常态。
-///
-/// 歌曲胶囊外框固定在原位，横滑是内容在里面走：旧歌滑出去、新歌从另一侧滑进来。
+/// 悬浮胶囊 Dock，按录屏/参考图的形态来：
+/// 常态就是上下两块玻璃——上面一条更宽的歌曲胶囊（封面·歌名·上一首/播放/下一首），
+/// 下面一条 tab 胶囊（推荐 / 探索 / 我的），两块轻微叠在一起，像系统 Dock 那样浮在内容上。
+/// 向下拖：歌曲胶囊收进中间，留下左圆「推荐」+ 中胶囊 + 右圆「搜索」（录屏里拆开那一幕）。
+/// 向上推 / 滑回顶部：再合回常态。
+/// 横滑切歌是胶囊内部轮播，外框不动。
 struct PhoneDockBar: View {
     @Binding var selection: IOSTab
     @Binding var compact: Bool
@@ -15,6 +14,7 @@ struct PhoneDockBar: View {
     @EnvironmentObject private var player: PlayerService
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var morph
+    @Namespace private var tabNS
 
     @State private var cardX: CGFloat = 0
     @State private var ghostTrack: Track?
@@ -38,22 +38,23 @@ struct PhoneDockBar: View {
         ZStack(alignment: .bottom) {
             if compact { compactDock } else { stackedDock }
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 22)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 20)
         .offset(y: dragY)
         .animation(settle, value: compact)
     }
 
-    // MARK: 常态：歌条在上 + 三个 tab
+    // MARK: 常态：歌条压着 tab 条
 
     private var stackedDock: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: -16) {
             songCard(compact: false)
                 .matchedGeometryEffect(id: "songCard", in: morph)
+                .zIndex(1)
             tabStrip
                 .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .scale(scale: 0.86, anchor: .bottom)),
-                    removal: .opacity.combined(with: .scale(scale: 0.86, anchor: .bottom))
+                    insertion: .opacity.combined(with: .scale(scale: 0.94, anchor: .bottom)),
+                    removal: .opacity.combined(with: .scale(scale: 0.94, anchor: .bottom))
                 ))
         }
     }
@@ -78,7 +79,7 @@ struct PhoneDockBar: View {
     // MARK: 歌曲胶囊（外框固定，内容轮播）
 
     private func songCard(compact: Bool) -> some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 10) {
             ZStack(alignment: .leading) {
                 if let ghostTrack {
                     songInfo(ghostTrack, compact: compact)
@@ -100,12 +101,11 @@ struct PhoneDockBar: View {
 
             controls(compact: compact)
         }
-        .padding(.horizontal, 10)
-        .frame(height: compact ? 62 : 54)
+        .padding(.horizontal, 12)
+        .frame(height: compact ? 62 : 74)
         .frame(maxWidth: .infinity)
         .background(glass(Capsule()))
         .contentShape(Capsule())
-        // 滑动时整颗胶囊轻微“按下去”，像系统 Dock 被按住的手感
         .scaleEffect(isSliding ? 0.972 : 1)
         .animation(.spring(response: 0.28, dampingFraction: 0.7), value: isSliding)
         .simultaneousGesture(cardSwipe)
@@ -118,20 +118,20 @@ struct PhoneDockBar: View {
     }
 
     private func songInfo(_ track: Track?, compact: Bool) -> some View {
-        HStack(spacing: 9) {
-            CachedAsyncImage(url: track?.album.picUrl?.resizedImageURL(160)) {
+        HStack(spacing: 10) {
+            CachedAsyncImage(url: track?.album.picUrl?.resizedImageURL(200)) {
                 Color.primary.opacity(0.09)
             }
-            .frame(width: compact ? 38 : 34, height: compact ? 38 : 34)
-            .clipShape(RoundedRectangle(cornerRadius: compact ? 10 : 8, style: .continuous))
+            .frame(width: compact ? 38 : 46, height: compact ? 38 : 46)
+            .clipShape(RoundedRectangle(cornerRadius: compact ? 10 : 12, style: .continuous))
 
-            VStack(alignment: .leading, spacing: compact ? 2 : 1) {
+            VStack(alignment: .leading, spacing: compact ? 2 : 3) {
                 Text(track?.name ?? String(localized: "未在播放"))
-                    .appFont(size: compact ? 15 : 14, weight: .semibold)
+                    .appFont(size: compact ? 15 : 17, weight: .semibold)
                     .lineLimit(1)
                 if track != nil {
                     Text(track?.artistNames ?? "HunChen")
-                        .appFont(size: compact ? 11 : 10)
+                        .appFont(size: compact ? 11 : 12)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -150,29 +150,30 @@ struct PhoneDockBar: View {
             )
             .disabled(!player.hasCurrentTrack)
         } else {
-            PlayerTransportButton(icon: "backward.fill", label: "上一首", size: 13,
-                                  width: 26, tint: Color.primary, height: 26,
+            PlayerTransportButton(icon: "backward.fill", label: "上一首", size: 17,
+                                  width: 34, tint: Color.primary, height: 34,
                                   disabled: player.isFMMode, action: player.previous)
             PlayerPlayPauseButton(
                 isPlaying: player.isPlaying, isLoading: player.showsPlaybackLoading,
-                size: 15, width: 30, tint: Color.primary, height: 30,
+                size: 19, width: 36, tint: Color.primary, height: 36,
                 action: player.togglePlayPause
             )
             .disabled(!player.hasCurrentTrack)
-            PlayerTransportButton(icon: "forward.fill", label: "下一首", size: 13,
-                                  width: 26, tint: Color.primary, height: 26,
+            PlayerTransportButton(icon: "forward.fill", label: "下一首", size: 17,
+                                  width: 34, tint: Color.primary, height: 34,
                                   action: player.next)
         }
     }
 
+    /// 一条更宽的 tab 胶囊，选中态是可以用动画滑过去的高亮胶囊（系统 Dock 那种）。
     private var tabStrip: some View {
         HStack(spacing: 0) {
-            stripTab(.home, icon: "house.fill", label: "推荐")
-            stripTab(.search, icon: "magnifyingglass", label: "探索")
+            stripTab(.home, icon: "house.fill", label: "主页")
+            stripTab(.search, icon: "magnifyingglass", label: "搜索")
             stripTab(.library, icon: "person.fill", label: "我的")
         }
-        .padding(.horizontal, 6)
-        .frame(height: 56)
+        .padding(.horizontal, 8)
+        .frame(height: 74)
         .background(glass(Capsule()))
     }
 
@@ -182,17 +183,21 @@ struct PhoneDockBar: View {
             if selection == tab { onSelect(tab) }
             else { withAnimation(settle) { selection = tab } }
         } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: 3) {
                 Image(systemName: icon)
-                    .appFont(size: 17, weight: .semibold)
+                    .appFont(size: 21, weight: .semibold)
                 Text(label)
-                    .appFont(size: 9.5, weight: .semibold)
+                    .appFont(size: 10.5, weight: .semibold)
             }
             .foregroundStyle(isSelected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color.primary.opacity(0.72)))
             .frame(maxWidth: .infinity)
-            .frame(height: 48)
+            .frame(height: 60)
             .background {
-                if isSelected { Capsule().fill(Theme.accent.opacity(0.14)) }
+                if isSelected {
+                    Capsule()
+                        .fill(Theme.accent.opacity(0.16))
+                        .matchedGeometryEffect(id: "tabPill", in: tabNS)
+                }
             }
             .contentShape(Rectangle())
         }
@@ -252,14 +257,12 @@ struct PhoneDockBar: View {
     private func slide(toLeft: Bool) {
         let width = max(slotWidth, 200)
 
-        // 旧歌残影从当前位置继续滑出去
         ghostTrack = player.currentTrack
         ghostX = cardX
         ghostOpacity = 1
 
         if toLeft { player.next() } else { player.previous() }
 
-        // 新歌先瞬移到外侧（这一步不带动画），再由弹簧推回中间
         cardX = toLeft ? width : -width
 
         withAnimation(swapAnim) {
@@ -301,7 +304,7 @@ struct PhoneDockBar: View {
 
     private func glass<S: InsettableShape>(_ shape: S) -> some View {
         DockGlassBackground(shape: shape)
-            .shadow(color: .black.opacity(0.2), radius: 14, y: 6)
+            .shadow(color: .black.opacity(0.2), radius: 16, y: 8)
     }
 }
 
