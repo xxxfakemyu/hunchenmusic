@@ -1138,12 +1138,12 @@ public struct IOSMainWindow: View {
     private var pullToMergeGesture: some Gesture {
         DragGesture(minimumDistance: 26)
             .onEnded { value in
-                guard abs(value.translation.height) > abs(value.translation.width) * 1.4,
-                      abs(value.translation.height) > 60 else { return }
-                let down = value.translation.height > 0
-                guard down != dockMerged else { return }
+                // 只负责「下拉融合」；拆开交给 Dock 自己上推，免得列表一滚动就散架。
+                guard !dockMerged,
+                      value.translation.height > 60,
+                      value.translation.height > abs(value.translation.width) * 1.4 else { return }
                 withAnimation(.spring(response: 0.40, dampingFraction: 0.82)) {
-                    dockMerged = down
+                    dockMerged = true
                 }
             }
     }
