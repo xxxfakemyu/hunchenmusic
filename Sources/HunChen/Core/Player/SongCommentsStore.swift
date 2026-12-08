@@ -34,6 +34,13 @@ final class SongCommentsStore: ObservableObject {
         self.loader = loader
     }
 
+    /// 按歌曲自身平台取评论（网易云 / QQ / 酷狗 / 汽水）。
+    static func loader(for track: Track) -> Loader {
+        { _, sort, offset, before in
+            try await TrackCommentsLoader.page(for: track, sort: sort, offset: offset, before: before)
+        }
+    }
+
     func select(_ sort: SongCommentSort) async {
         guard self.sort != sort else { return }
         self.sort = sort

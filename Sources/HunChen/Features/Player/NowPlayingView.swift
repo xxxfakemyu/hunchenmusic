@@ -138,7 +138,7 @@ struct NowPlayingView: View {
         .onChange(of: player.currentTrack?.id) { _ in
             if playlistTrack != nil { playlistTrack = player.currentTrack }
             iPadComments = iPadPanel == .comments
-                ? player.currentTrack.map { SongCommentsStore(trackID: $0.id) } : nil
+                ? player.currentTrack.map { SongCommentsStore(trackID: $0.id, loader: SongCommentsStore.loader(for: $0)) } : nil
         }
         #if os(macOS)
         .onExitCommand {
@@ -706,7 +706,7 @@ struct NowPlayingView: View {
             HStack(spacing: Theme.Spacing.small) {
                 iPadPanelButton("text.bubble", label: "歌曲评论", selected: iPadPanel == .comments && playlistTrack == nil) {
                     if let track = player.currentTrack, iPadComments?.trackID != track.id {
-                        iPadComments = SongCommentsStore(trackID: track.id)
+                        iPadComments = SongCommentsStore(trackID: track.id, loader: SongCommentsStore.loader(for: track))
                     }
                     iPadPanel = iPadPanel == .comments && playlistTrack == nil ? .lyrics : .comments
                     playlistTrack = nil
@@ -951,7 +951,7 @@ struct NowPlayingView: View {
         HStack(spacing: Theme.Spacing.small) {
                 iPadPanelButton("text.bubble", label: "歌曲评论", selected: iPadPanel == .comments && playlistTrack == nil) {
                     if let track = player.currentTrack, iPadComments?.trackID != track.id {
-                        iPadComments = SongCommentsStore(trackID: track.id)
+                        iPadComments = SongCommentsStore(trackID: track.id, loader: SongCommentsStore.loader(for: track))
                     }
                     iPadPanel = iPadPanel == .comments && playlistTrack == nil ? .lyrics : .comments
                     playlistTrack = nil
@@ -1405,14 +1405,17 @@ private struct NowPlayingTrackInfoRow: View {
         VStack(alignment: alignment, spacing: usesPortraitHeaderSizing ? 2 : Theme.Spacing.tight) {
             HStack(spacing: 6) {
                 Text(player.currentTrack?.name ?? "")
-                    .font(usesPortraitHeaderSizing ? .title3.weight(.semibold) : (largeMetadata ? Theme.Typography.cardTitle : Theme.Typography.trackTitle))
+                    .appFont(size: usesPortraitHeaderSizing ? 17 : (largeMetadata ? 20 : 15),
+                             weight: .semibold)
                     .foregroundStyle(.white)
-                    .lineLimit(1)
+                    .lineLimit(usesPortraitHeaderSizing ? 2 : 1)
+                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(textAlignment)
             }
             if let track = player.currentTrack {
                 NowPlayingTrackDestinationLinks(
                     track: track,
-                    font: usesPortraitHeaderSizing ? .title3 : Theme.Typography.secondary,
+                    font: .app(size: usesPortraitHeaderSizing ? 15 : 12, weight: .medium),
                     color: .white.opacity(0.62),
                     onOpenDestination: onOpenDestination
                 )
@@ -1466,6 +1469,9 @@ struct NowPlayingTrackMoreMenu: View {
     var onAddToPlaylist: (() -> Void)? = nil
     var onOpenDestination: ((Destination) -> Void)? = nil
     @EnvironmentObject private var account: AccountStore
+    #if os(iOS)
+    @State private var showsAudioEffects = false
+    #endif
 
     #if os(macOS)
     @EnvironmentObject private var settings: SettingsManager
@@ -1522,6 +1528,9 @@ struct NowPlayingTrackMoreMenu: View {
         .contentShape(Rectangle())
         .accessibilityLabel("更多操作")
         .accessibilityIdentifier(accessibilityID)
+        .sheet(isPresented: $showsAudioEffects) {
+            AudioEffectsPanel()
+        }
         #endif
     }
 
@@ -1553,6 +1562,10 @@ struct NowPlayingTrackMoreMenu: View {
             lyricsTimingControls
         }
         #if os(iOS)
+        Divider()
+        Button { showsAudioEffects = true } label: {
+            Label("音效", systemImage: "slider.horizontal.3")
+        }
         Divider()
         SleepTimerMenu(player: player)
         #endif

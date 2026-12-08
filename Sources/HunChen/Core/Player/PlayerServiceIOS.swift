@@ -226,6 +226,11 @@ final class PlayerService: ObservableObject {
     private let engine = AudioPlaybackDeck()
     private var lastPlaybackCheckpoint = ContinuousClock.now
 
+    /// 音效面板改动后立刻作用到当前音轨。
+    func refreshAudioEffects() {
+        engine.applyAudioEffects()
+    }
+
     /// Live playback position straight from the player, for smooth per-frame
     /// karaoke highlighting (the published `progress` is intentionally coarse).
     var livePlaybackTime: TimeInterval {

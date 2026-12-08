@@ -88,6 +88,9 @@ final class PlaybackClock: ObservableObject {
 final class PlayerService: ObservableObject {
     static let shared = PlayerService()
 
+    /// macOS 播放器没有这套节点，保持空实现，供共享的音效面板调用。
+    func refreshAudioEffects() {}
+
     // MARK: - Observable state
 
     @Published private(set) var queue: [Track] = []

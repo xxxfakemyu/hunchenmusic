@@ -62,7 +62,8 @@ struct PhoneRecommendationPage: View {
             }
         }
         .padding(.vertical, 4)
-        .padding(.bottom, 48)
+        .padding(.bottom, 8)
+        PlayerClearanceSpacer()
     }
 
     private func card(_ item: Item) -> some View {

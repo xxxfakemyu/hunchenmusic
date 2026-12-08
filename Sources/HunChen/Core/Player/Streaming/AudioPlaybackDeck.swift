@@ -27,6 +27,11 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     private var wantsPlayback = false
     private var playbackRate: Float = 1
     private var outputVolume: Float = 1
+    private var eqNode: AVAudioUnitEQ?
+    private var dynamicsNode: AVAudioUnitEffect?
+    private var reverbNode: AVAudioUnitReverb?
+    private var fadeTimer: Timer?
+    private var pendingFadeTarget: Float?
     var httpDataSink: ((HTTPAudioDataChunk) -> Void)?
     var sampleSink: ((AVAudioPCMBuffer) -> Void)?
 
@@ -93,6 +98,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         channelCount = format?.channelCount ?? 2
         player.volume = 0
         player.delegate = self
+        installAudioEffects(on: player)
         if let sampleSink {
             player.frameFiltering.add(entry: "hunchen.spectrum") { buffer, _ in sampleSink(buffer) }
         }
@@ -120,8 +126,19 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         wantsPlayback = false
         // A muted seek keeps decoding until it can settle at the requested sample.
         if !isSeeking {
-            player?.pause()
-            if hasCurrentItem { transition(to: .paused) }
+            if AudioEffectsStore.shared.fadeEnabled, let player, player.volume > 0.01 {
+                fade(to: 0)
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: UInt64(AudioEffectsStore.shared.fadeSeconds * 1_000_000_000))
+                    guard let self, !self.wantsPlayback else { return }
+                    player.pause()
+                    player.volume = self.outputVolume
+                    if self.hasCurrentItem { self.transition(to: .paused) }
+                }
+            } else {
+                player?.pause()
+                if hasCurrentItem { transition(to: .paused) }
+            }
         }
     }
 
@@ -142,6 +159,11 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     }
 
     func clear() {
+        fadeTimer?.invalidate()
+        fadeTimer = nil
+        eqNode = nil
+        dynamicsNode = nil
+        reverbNode = nil
         itemID = nil
         itemIdentifier = nil
         source = nil
@@ -158,6 +180,98 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         loadContinuation?.resume(returning: false)
         loadContinuation = nil
         transition(to: .idle)
+    }
+
+    // MARK: - 音效
+
+    /// 每条音轨都会新建一个 `AudioPlayer`，音效节点跟着新建并串在
+    /// rateNode 之后：EQ → 动态压缩（夜间）→ 混响（空间）。
+    private func installAudioEffects(on player: AudioPlayer) {
+        let eq = AVAudioUnitEQ(numberOfBands: 3)
+        eq.bands[0].filterType = .lowShelf
+        eq.bands[0].frequency = 120
+        eq.bands[0].bandwidth = 1.2
+        eq.bands[1].filterType = .parametric
+        eq.bands[1].frequency = 1000
+        eq.bands[1].bandwidth = 1.4
+        eq.bands[2].filterType = .highShelf
+        eq.bands[2].frequency = 4500
+        eq.bands[2].bandwidth = 1.2
+        for band in eq.bands { band.bypass = false }
+        eq.bypass = true
+
+        let dynamics = Self.makeDynamicsNode()
+        dynamics.bypass = true
+
+        let reverb = AVAudioUnitReverb()
+        reverb.loadFactoryPreset(.mediumRoom)
+        reverb.wetDryMix = 0
+
+        player.attach(nodes: [eq, dynamics, reverb])
+        eqNode = eq
+        dynamicsNode = dynamics
+        reverbNode = reverb
+        applyAudioEffects()
+    }
+
+    private static func makeDynamicsNode() -> AVAudioUnitEffect {
+        let description = AudioComponentDescription(
+            componentType: kAudioUnitType_Effect,
+            componentSubType: kAudioUnitSubType_DynamicsProcessor,
+            componentManufacturer: kAudioUnitManufacturer_Apple,
+            componentFlags: 0,
+            componentFlagsMask: 0)
+        return AVAudioUnitEffect(audioComponentDescription: description)
+    }
+
+    /// 把面板里的开关和数值同步到当前音频图。
+    func applyAudioEffects() {
+        let settings = AudioEffectsStore.shared
+        eqNode?.bypass = !settings.eqEnabled
+        if let bands = eqNode?.bands, bands.count == 3 {
+            bands[0].gain = Float(settings.eqLow)
+            bands[1].gain = Float(settings.eqMid)
+            bands[2].gain = Float(settings.eqHigh)
+        }
+
+        if let dynamics = dynamicsNode {
+            dynamics.bypass = !settings.nightEnabled
+            if let tree = dynamics.auAudioUnit.parameterTree {
+                let amount = Float(min(max(settings.nightAmount, 0), 1))
+                tree.parameter(withAddress: AUParameterAddress(0))?.value = -12 - amount * 18   // 阈值
+                tree.parameter(withAddress: AUParameterAddress(1))?.value = 6 + amount * 10     // 余量
+                tree.parameter(withAddress: AUParameterAddress(6))?.value = -amount * 2         // 总增益
+            }
+        }
+
+        if let reverb = reverbNode {
+            reverb.bypass = !settings.spatialEnabled
+            reverb.wetDryMix = Float(min(max(settings.spatialAmount, 0), 1) * 55)
+        }
+    }
+
+    /// 音量渐变：淡入淡出与暂停时共用一条 60fps 的定时 ramp。
+    private func fade(to target: Float) {
+        fadeTimer?.invalidate()
+        pendingFadeTarget = target
+        let duration = max(AudioEffectsStore.shared.fadeSeconds, 0.3)
+        let start = player?.volume ?? 0
+        let startTime = Date()
+        fadeTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
+            Task { @MainActor in
+                guard let self, let player = self.player else {
+                    timer.invalidate()
+                    return
+                }
+                let progress = min(1, Date().timeIntervalSince(startTime) / duration)
+                player.volume = start + (target - start) * Float(progress)
+                if progress >= 1 {
+                    timer.invalidate()
+                    self.fadeTimer = nil
+                    self.pendingFadeTarget = nil
+                }
+            }
+        }
     }
 
     private func transition(to newState: AudioPlaybackState) {
@@ -183,7 +297,11 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
             let completedSeek = isSeeking
             isSeeking = false
             if !wantsPlayback { player.pause() }
-            player.volume = outputVolume
+            if wantsPlayback, AudioEffectsStore.shared.fadeEnabled {
+                fade(to: outputVolume)
+            } else {
+                player.volume = outputVolume
+            }
             transition(to: wantsPlayback ? .playing : .paused)
             loadContinuation?.resume(returning: true)
             loadContinuation = nil
