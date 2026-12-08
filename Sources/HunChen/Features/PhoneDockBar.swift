@@ -213,9 +213,40 @@ struct PhoneDockBar: View {
     }
 
     private func glass<S: Shape>(_ shape: S) -> some View {
-        shape
-            .fill(.ultraThinMaterial)
-            .overlay { shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1) }
+        DockGlassBackground(shape: shape)
             .shadow(color: .black.opacity(0.22), radius: 14, y: 6)
+    }
+}
+
+/// 毛玻璃底：正常模式半透明，系统开了「降低透明度」就换成不透明底，
+/// 两种情况文字都保持足够对比，不会糊成一团。
+struct DockGlassBackground<S: Shape>: View {
+    let shape: S
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        ZStack {
+            if reduceTransparency {
+                shape.fill(solidColor)
+            } else {
+                shape.fill(.ultraThinMaterial)
+                shape.fill(scrimColor)
+            }
+        }
+        .overlay {
+            shape.strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.35), lineWidth: 1)
+        }
+    }
+
+    private var solidColor: Color {
+        colorScheme == .dark
+            ? Color(red: 0.12, green: 0.12, blue: 0.14)
+            : Color(red: 0.97, green: 0.97, blue: 0.98)
+    }
+
+    /// 压一层同色薄纱，避免背景太花时字看不清。
+    private var scrimColor: Color {
+        colorScheme == .dark ? Color.black.opacity(0.28) : Color.white.opacity(0.34)
     }
 }
