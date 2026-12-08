@@ -136,7 +136,15 @@ final class QishuiMusicAPI: ObservableObject {
     private var passportDeviceID = String(UInt64.random(in: 1_000_000_000_000_000...9_999_999_999_999_999))
     private var passportInstallID = String(UInt64.random(in: 100_000_000_000_000...999_999_999_999_999))
     private var passportPortraitID = UUID().uuidString.lowercased() + ".login"
-    struct QRCode { let token: String; let image: String; let expiresAt: Double; let scanURL: URL }
+    struct QRCode {
+        let token: String
+        /// 官方返回的二维码图（data:image/png;base64,...），内容由服务端生成，扫码直接落到汽水 App。
+        let image: String
+        let expiresAt: Double
+        let scanURL: URL
+        /// 服务端给的 qrcode_index_url 原文；本地自绘二维码时用它，别改 host。
+        var payload: String = ""
+    }
     enum QRStatus { case waiting, scanned, processing, expired, confirmed([String: String]) }
 
     func qrCode() async throws -> QRCode {
@@ -150,10 +158,13 @@ final class QishuiMusicAPI: ObservableObject {
         let data = body["data"] as? [String: Any] ?? body
         let token = Self.string(data["token"]), image = Self.string(data["qrcode"])
         guard !token.isEmpty else { throw QishuiError.invalidResponse }
-        let scanURL = try Self.scanLoginURL(indexURL: Self.string(data["qrcode_index_url"]))
+        let indexURL = Self.string(data["qrcode_index_url"])
+        let scanURL = try Self.scanLoginURL(indexURL: indexURL)
         let expiry = Self.qrExpiration(data["expire_time"], now: now())
         qrCookies = [token: QRFlow(cookies: Self.cookieDictionary(cookie), expiresAt: expiry)]
-        return .init(token: token, image: image, expiresAt: expiry.timeIntervalSince1970, scanURL: scanURL)
+        return .init(token: token, image: image, expiresAt: expiry.timeIntervalSince1970,
+                     scanURL: scanURL,
+                     payload: indexURL.replacingOccurrences(of: "+", with: "%2B"))
     }
 
     /// These are client/device identifiers, not account credentials. Reusing

@@ -206,7 +206,9 @@ struct PlatformLoginSheet: View {
     private func loginQishui() async throws {
         let qr = try await qishuiAuth.qrCode()
         try Task.checkCancellation()
-        guard let decoded = Self.qrImage(qr.scanURL.absoluteString) else { throw QishuiError.invalidResponse }
+        guard let decoded = Self.qishuiQRImage(image: qr.image, payload: qr.payload) else {
+            throw QishuiError.invalidResponse
+        }
         image = decoded
         status = "等待使用汽水音乐扫码"
         while !Task.isCancelled {
@@ -238,6 +240,26 @@ struct PlatformLoginSheet: View {
             dismiss()
         } catch { status = error.localizedDescription }
     }
+    /// 汽水优先用服务端那张二维码（扫描后直接进汽水 App 的授权页）；
+    /// 拿不到图时才用服务端给的扫码地址自绘，绝不改 host/加 next_url。
+    private static func qishuiQRImage(image: String, payload: String) -> PlatformImage? {
+        if let dataImage = decodeDataURL(image) { return dataImage }
+        return qrImage(payload)
+    }
+
+    private static func decodeDataURL(_ value: String) -> PlatformImage? {
+        let prefix = "data:image/"
+        guard value.hasPrefix(prefix), let comma = value.firstIndex(of: ",") else { return nil }
+        let base64 = String(value[value.index(after: comma)...])
+        #if os(macOS)
+        guard let data = Data(base64Encoded: base64), let image = NSImage(data: data) else { return nil }
+        return image
+        #else
+        guard let data = Data(base64Encoded: base64), let image = UIImage(data: data) else { return nil }
+        return image
+        #endif
+    }
+
     private static func qrImage(_ value: String) -> PlatformImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(value.utf8)
