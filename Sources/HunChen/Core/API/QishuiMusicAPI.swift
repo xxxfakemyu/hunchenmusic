@@ -27,7 +27,10 @@ enum QishuiError: LocalizedError {
     case loginRejected(code: Int, detail: String)
     var errorDescription: String? {
         switch self {
-        case .business(let code): return "汽水音乐请求被拒绝（\(code)），请检查登录状态或稍后重试"
+        case .business(let code):
+            // 1000005 = 平台不肯给这条内容的音频，多见于抖音视频原声这类非曲库资源。
+            if code == 1000005 { return "汽水没有这首歌的音频（多为抖音视频原声），已去其他音源找" }
+            return "汽水音乐请求被拒绝（\(code)），请检查登录状态或稍后重试"
         case .loginRejected(let code, let detail): return "汽水音乐登录未完成（\(code)）：\(detail)"
         case .invalidResponse: return "汽水音乐返回了无法识别的数据，请稍后重试"
         case .expiredLogin: return "汽水音乐登录已失效，请使用汽水音乐 App 重新扫码"
@@ -45,6 +48,7 @@ enum QishuiError: LocalizedError {
     var invitesUnblock: Bool {
         switch self {
         case .previewOnly, .unavailable: return true
+        case .business(1000005): return true
         default: return false
         }
     }
@@ -779,12 +783,50 @@ final class QishuiMusicAPI: ObservableObject {
     func playlistDetail(_ reference: QishuiPlaylistReference) async throws -> (playlist: ProviderPlaylist?, songs: [ProviderSong]) {
         do {
             return try await loadPlaylist(reference, host: .pc)
-        } catch QishuiError.invalidResponse {
-            // The app route also accepts the playlist's type. Restart from its
-            // first page because cursors are specific to the original route.
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // 抖音收藏这类歌单在 PC 路由上会被直接拒绝（1000005）。换 app 路由，
+            // 再换 feed 路由，每次都要从第一页重来，游标不通用。
+            if case QishuiError.expiredLogin = error { throw error }
             try Task.checkCancellation()
-            return try await loadPlaylist(reference, host: .app)
+            do {
+                return try await loadPlaylist(reference, host: .app)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                if case QishuiError.expiredLogin = error { throw error }
+                try Task.checkCancellation()
+                return try await loadPlaylistMedia(reference)
+            }
         }
+    }
+
+    /// 最后一道：feed 路由按 playlist_type 喂媒体流，抖音收藏/合集只在这条上认。
+    private func loadPlaylistMedia(_ reference: QishuiPlaylistReference) async throws
+        -> (playlist: ProviderPlaylist?, songs: [ProviderSong]) {
+        var cursor = "", visited = Set<String>()
+        var songs: [ProviderSong] = [], seen = Set<String>()
+        repeat {
+            try Task.checkCancellation()
+            let response = try await send(host: .app, path: "/luna/feed/playlist-media", payload: [
+                "playlist_id": reference.playlistID, "playlist_type": reference.type,
+                "count": 50, "cursor": cursor, "feed_session_id": "", "server_session_id": "",
+                "played_media": [], "feed_extra": [String: Any]()
+            ], cookie: isLoggedIn ? Self.accountCookie(credentials) : "", protectsAccount: true).0
+            let body = response["data"] as? [String: Any] ?? response
+            let items = (body["media_resources"] as? [[String: Any]]) ?? (body["items"] as? [[String: Any]]) ?? []
+            for item in items {
+                if let song = Self.song(Self.trackEntity(item)), let id = song.qishui?.trackID, seen.insert(id).inserted {
+                    songs.append(song)
+                }
+            }
+            if !Self.boolean(body["has_more"]) { return (nil, songs) }
+            let next = Self.string(body["next_cursor"] ?? body["cursor"])
+            guard !next.isEmpty, next != cursor, visited.insert(next).inserted else { return (nil, songs) }
+            cursor = next
+            guard visited.count < 200 else { return (nil, songs) }
+        } while true
     }
 
     private func loadPlaylist(_ reference: QishuiPlaylistReference, host: Host) async throws
@@ -798,15 +840,26 @@ final class QishuiMusicAPI: ObservableObject {
         repeat {
             try Task.checkCancellation()
             let response: [String: Any]
-            if host == .pc {
-                response = try await send(host: .pc, path: "/luna/pc/playlist/detail", query: [
-                    "aid": "386088", "playlist_id": reference.playlistID, "cursor": cursor, "count": "50",
-                    "app_name": "luna_pc", "device_platform": "windows", "version_code": "30030000"
-                ], cookie: cookie, userAgent: "LunaPC/3.3.0(359450208)", protectsAccount: true).0
-            } else {
-                response = try await send(host: .app, path: "/luna/playlist/detail", payload: [
-                    "playlist_id": reference.playlistID, "playlist_type": reference.type, "cursor": cursor, "count": 50
-                ], cookie: cookie, protectsAccount: true).0
+            do {
+                if host == .pc {
+                    response = try await send(host: .pc, path: "/luna/pc/playlist/detail", query: [
+                        "aid": "386088", "playlist_id": reference.playlistID, "cursor": cursor, "count": "50",
+                        "playlist_type": String(reference.type),
+                        "app_name": "luna_pc", "device_platform": "windows", "version_code": "30030000"
+                    ], cookie: cookie, userAgent: "LunaPC/3.3.0(359450208)", protectsAccount: true).0
+                } else {
+                    response = try await send(host: .app, path: "/luna/playlist/detail", payload: [
+                        "playlist_id": reference.playlistID, "playlist_type": reference.type, "cursor": cursor, "count": 50
+                    ], cookie: cookie, protectsAccount: true).0
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // 386 首这种大歌单会被平台在中途下一页掐掉。已经拿到的部分照常显示，
+                // 只有第一页就失败才交给上层换路由重试。
+                if case QishuiError.expiredLogin = error { throw error }
+                if songs.isEmpty { throw error }
+                return (playlist, songs)
             }
             try Task.checkCancellation()
             guard isCurrentSession(account) else { throw CancellationError() }
@@ -959,7 +1012,10 @@ final class QishuiMusicAPI: ObservableObject {
         let artistObjects = object["artists"] as? [[String: Any]] ?? []
         let artists = artistObjects.compactMap(artistMetadata)
         let names = artistObjects.map(artistName).filter { !$0.isEmpty }
-        let cover = album?.coverURL ?? URL(string: imageURL(object["url_cover"] ?? object["cover_url"]))
+        let video = object["video"] as? [String: Any]
+        let cover = album?.coverURL
+            ?? URL(string: imageURL(object["url_cover"] ?? object["cover_url"] ?? object["cover"] ?? video?["cover_url"] ?? video?["cover"]))
+            ?? artists.first?.coverURL
         return ProviderSong(id: PlatformMusicAPI.identifier(provider: .qishui, kind: "song", value: id),
             name: string(object["name"]), artists: names.joined(separator: " / "), album: album?.name ?? "",
             coverURL: cover, duration: number(object["duration"] ?? object["duration_ms"]) / 1000,
