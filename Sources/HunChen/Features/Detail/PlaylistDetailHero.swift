@@ -103,78 +103,83 @@ struct PlaylistDetailHero<Actions: View>: View {
     }
 
     private var phoneHero: some View {
-        VStack(spacing: 0) {
-            artwork
-                .shadow(color: .black.opacity(0.18), radius: 18, y: 10)
-                .accessibilityHidden(true)
+        // 封面收成 104 贴左上，标题/作者/统计挤在右侧，三个按钮跟在下面，
+        // 把原来「大封面居中 + 两段空白」的高度让给歌曲列表。
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: Theme.Spacing.component) {
+                artwork(size: 104)
+                    .shadow(color: .black.opacity(0.16), radius: 10, y: 5)
+                    .accessibilityHidden(true)
 
-            Group {
-                if isLoading {
-                    SkeletonView(cornerRadius: 4)
-                        .frame(width: min(availableWidth - 48, 220), height: titleLineHeight)
-                } else {
-                    Text(title)
-                        .font(Theme.Typography.detailTitle)
-                        .foregroundStyle(contrastText ? Color.white : Color.primary)
-                        .shadow(color: .black.opacity(contrastText ? 0.35 : 0), radius: 6, y: 1)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .accessibilityAddTraits(.isHeader)
-                }
-            }
-            .padding(.top, Theme.Spacing.page)
-            .padding(.horizontal, phoneLayout.contentInset)
-
-            HStack(spacing: Theme.Spacing.small) {
-                if showsAvatar {
+                VStack(alignment: .leading, spacing: 6) {
                     Group {
                         if isLoading {
-                            SkeletonView(cornerRadius: 12)
+                            SkeletonView(cornerRadius: 4)
+                                .frame(maxWidth: 220, minHeight: titleLineHeight, maxHeight: titleLineHeight)
                         } else {
-                            CachedAsyncImage(url: avatarURL?.resizedImageURL(80), animated: false) {
-                                Image(systemName: "person.crop.circle.fill")
-                                    .resizable()
-                                    .foregroundStyle(.secondary)
-                            }
+                            Text(title)
+                                .font(Theme.Typography.detailTitle)
+                                .foregroundStyle(contrastText ? Color.white : Color.primary)
+                                .shadow(color: .black.opacity(contrastText ? 0.35 : 0), radius: 6, y: 1)
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityAddTraits(.isHeader)
                         }
                     }
-                    .frame(width: 24, height: 24)
-                    .clipShape(Circle())
-                    .accessibilityHidden(true)
-                }
-                if isLoading {
-                    SkeletonView(cornerRadius: 4).frame(width: 112, height: subtitleLineHeight)
-                } else {
-                    Text(subtitle)
-                        .font(Theme.Typography.secondary)
-                        .foregroundStyle(contrastText ? Color.white.opacity(0.9) : Color.primary)
-                        .lineLimit(1)
-                }
-            }
-            .padding(.top, Theme.Spacing.small)
-            .padding(.horizontal, phoneLayout.contentInset)
 
-            Group {
-                if isLoading {
-                    SkeletonView(cornerRadius: 4).frame(width: 180, height: metadataLineHeight)
-                } else {
-                    Text(metadataText)
-                        .font(Theme.Typography.secondary.weight(.medium))
-                        .foregroundStyle(contrastText ? Color.white.opacity(0.82) : Color.secondary)
-                        .lineLimit(metadataLineLimit)
-                        .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.8)
+                    HStack(spacing: 6) {
+                        if showsAvatar {
+                            Group {
+                                if isLoading {
+                                    SkeletonView(cornerRadius: 10)
+                                } else {
+                                    CachedAsyncImage(url: avatarURL?.resizedImageURL(80), animated: false) {
+                                        Image(systemName: "person.crop.circle.fill")
+                                            .resizable()
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                            .frame(width: 20, height: 20)
+                            .clipShape(Circle())
+                            .accessibilityHidden(true)
+                        }
+                        if isLoading {
+                            SkeletonView(cornerRadius: 4).frame(width: 96, height: subtitleLineHeight)
+                        } else {
+                            Text(subtitle)
+                                .font(Theme.Typography.secondary)
+                                .foregroundStyle(contrastText ? Color.white.opacity(0.9) : Color.primary)
+                                .lineLimit(1)
+                        }
+                    }
+
+                    Group {
+                        if isLoading {
+                            SkeletonView(cornerRadius: 4).frame(width: 150, height: metadataLineHeight)
+                        } else {
+                            Text(metadataText)
+                                .font(Theme.Typography.secondary.weight(.medium))
+                                .foregroundStyle(contrastText ? Color.white.opacity(0.82) : Color.secondary)
+                                .lineLimit(metadataLineLimit)
+                                .multilineTextAlignment(.leading)
+                                .minimumScaleFactor(0.8)
+                        }
+                    }
+                    .padding(.top, 2)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 2)
             }
-            .padding(.top, Theme.Spacing.small)
-            .padding(.horizontal, phoneLayout.contentInset)
 
             actions()
                 .padding(.top, Theme.Spacing.component)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, Theme.Spacing.section)
-        .padding(.bottom, Theme.Spacing.section)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, phoneLayout.contentInset)
+        .padding(.top, Theme.Spacing.component)
+        .padding(.bottom, Theme.Spacing.component)
         .background {
             GeometryReader { geometry in
                 Color.clear
@@ -184,8 +189,8 @@ struct PlaylistDetailHero<Actions: View>: View {
         }
     }
 
-    private var artwork: some View {
-        let size = min(availableWidth * 0.68, 300)
+    private func artwork(size requestedSize: CGFloat? = nil) -> some View {
+        let size = requestedSize ?? min(availableWidth * 0.68, 300)
         return Group {
             if isLoading {
                 // Size the skeleton itself, independently of an empty image's proposal.
