@@ -91,7 +91,7 @@ struct AudioEffectsPanel: View {
                 Section {
                     HStack {
                         Text("歌词字号")
-                        Slider(value: $lyricsScale, in: 0.8...1.6, step: 0.05)
+                        Slider(value: lyricsScale, in: 0.8...1.6, step: 0.05)
                         Text(String(format: "%.0f%%", lyricsScale * 100))
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
