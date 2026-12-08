@@ -92,13 +92,13 @@ struct AudioEffectsPanel: View {
                     HStack {
                         Text("歌词字号")
                         Slider(value: lyricsScale, in: 0.8...1.6, step: 0.05)
-                        Text(String(format: "%.0f%%", lyricsScale * 100))
+                        Text(String(format: "%.0f%%", settings.lyricsFontScale * 100))
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                             .frame(width: 48, alignment: .trailing)
                     }
                     Text("示例歌词")
-                        .appFont(size: 20 * CGFloat(lyricsScale), weight: .bold)
+                        .appFont(size: 20 * CGFloat(settings.lyricsFontScale), weight: .bold)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.vertical, 4)
                 } header: {
