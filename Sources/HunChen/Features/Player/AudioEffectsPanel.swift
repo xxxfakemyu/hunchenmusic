@@ -3,6 +3,12 @@ import SwiftUI
 /// 播放页「⋯」→「音效」：淡入淡出、均衡器、夜间模式、空间环绕。
 struct AudioEffectsPanel: View {
     @ObservedObject private var store = AudioEffectsStore.shared
+    @ObservedObject private var settings = SettingsManager.shared
+
+    private var lyricsScale: Binding<Double> {
+        Binding(get: { settings.lyricsFontScale },
+                set: { settings.lyricsFontScale = $0 })
+    }
     @Environment(\.dismiss) private var dismiss
 
     private var percentage: (Double) -> String {
@@ -80,6 +86,25 @@ struct AudioEffectsPanel: View {
                     }
                 } footer: {
                     Text("31Hz–8kHz 九段，六个预设一键套用，改动立即作用到当前这首。")
+                }
+
+                Section {
+                    HStack {
+                        Text("歌词字号")
+                        Slider(value: $lyricsScale, in: 0.8...1.6, step: 0.05)
+                        Text(String(format: "%.0f%%", lyricsScale * 100))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(width: 48, alignment: .trailing)
+                    }
+                    Text("示例歌词")
+                        .appFont(size: 20 * CGFloat(lyricsScale), weight: .bold)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.vertical, 4)
+                } header: {
+                    Text("歌词")
+                } footer: {
+                    Text("0.8 到 1.6 倍，播放页歌词与翻译一起缩放。")
                 }
 
                 Section {

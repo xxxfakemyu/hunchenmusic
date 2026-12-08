@@ -94,6 +94,7 @@ final class SettingsManager: ObservableObject {
         static let showTranslation = "settings.showLyricsTranslation"
         static let showRomaji = "settings.showLyricsRomaji"  // migrated to `annotation`
         static let annotation = "settings.lyricsAnnotation"
+        static let lyricsScale = "settings.lyricsFontScale"
         static let verbatimLyrics = "settings.verbatimLyrics"
         static let volume = "settings.volume"
         static let fmMode = "settings.fmMode"
@@ -217,6 +218,15 @@ final class SettingsManager: ObservableObject {
     /// the kanji, or nothing.
     @Published var lyricsAnnotation: LyricsAnnotation {
         didSet { UserDefaults.standard.set(lyricsAnnotation.rawValue, forKey: Keys.annotation) }
+    }
+
+    /// 歌词字号倍率，0.8–1.6，改完立刻作用到播放页歌词。
+    @Published var lyricsFontScale: Double {
+        didSet {
+            let clamped = min(max(lyricsFontScale, 0.8), 1.6)
+            if clamped != lyricsFontScale { lyricsFontScale = clamped; return }
+            UserDefaults.standard.set(lyricsFontScale, forKey: Keys.lyricsScale)
+        }
     }
 
     /// Karaoke-style word-by-word highlighting when the song has verbatim
@@ -365,6 +375,7 @@ final class SettingsManager: ObservableObject {
         // Furigana no longer has a settings entry; keep only the romaji toggle.
         let annotation = storedAnnotation == .furigana ? LyricsAnnotation.off : storedAnnotation
         lyricsAnnotation = annotation
+        lyricsFontScale = min(max(defaults.object(forKey: Keys.lyricsScale) as? Double ?? 1.0, 0.8), 1.6)
         defaults.set(annotation.rawValue, forKey: Keys.annotation)
         defaults.set(true, forKey: Keys.verbatimLyrics)
         Keys.legacyUnblock.forEach(defaults.removeObject(forKey:))

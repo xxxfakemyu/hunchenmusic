@@ -51,6 +51,7 @@ struct AppleMusicLyricsColumn: View {
     /// (and diff every row) on unrelated updates such as volume or buffering.
     private var player: PlayerService { .shared }
     @ObservedObject private var cursor = PlayerService.shared.lyricsCursor
+    @ObservedObject private var settings = SettingsManager.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.nowPlayingLyricsPresented) private var isPresented
     #if os(iOS)
@@ -70,8 +71,10 @@ struct AppleMusicLyricsColumn: View {
 
     private let anchor = UnitPoint(x: 0.5, y: 0.36)
 
+    @MainActor
     private func primaryFontSize(width: CGFloat) -> CGFloat {
-        min(48, max(36, 36 + (width - 600) * 0.035))
+        let base = min(48, max(36, 36 + (width - 600) * 0.035))
+        return base * settings.lyricsFontScale
     }
 
     var body: some View {
