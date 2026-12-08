@@ -68,7 +68,9 @@ struct PhoneDockBar: View {
             player.showNowPlaying = true
         } label: {
             HStack(spacing: 9) {
-                CachedAsyncImage(url: player.currentTrack?.album.picUrl?.resizedImageURL(128))
+                CachedAsyncImage(url: player.currentTrack?.album.picUrl?.resizedImageURL(128)) {
+                    Color.primary.opacity(0.09)
+                }
                     .frame(width: 36, height: 36)
                     .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
 
@@ -109,7 +111,9 @@ struct PhoneDockBar: View {
     private var mergedDock: some View {
         VStack(spacing: 2) {
             HStack(spacing: 9) {
-                CachedAsyncImage(url: player.currentTrack?.album.picUrl?.resizedImageURL(128))
+                CachedAsyncImage(url: player.currentTrack?.album.picUrl?.resizedImageURL(128)) {
+                    Color.primary.opacity(0.09)
+                }
                     .frame(width: 34, height: 34)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 
