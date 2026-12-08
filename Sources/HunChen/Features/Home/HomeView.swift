@@ -219,12 +219,8 @@ struct HomeView: View {
     @EnvironmentObject private var account: AccountStore
 
     var body: some View {
-        if account.provider == .qishui {
-            QishuiHomeView()
-                .id(account.offlineScope)
-        } else {
-            StandardHomeView()
-        }
+        // 所有音源共用同一套推荐页，避免切到汽水后又回到旧的专属布局。
+        StandardHomeView()
     }
 }
 

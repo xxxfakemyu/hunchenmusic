@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 「推荐」手机页：音源大卡，下面一个按行铺三张、整页纵向滚动的
-/// 推荐歌单网格，里面汇总所有已登录音源的推荐歌单。
+/// 「推荐」手机页：音源大卡，下面是三行四列、横向滑动的推荐歌单墙，
+/// 汇总所有音源（含未登录音源的留档）的推荐歌单。
 struct PhoneRecommendationPage: View {
     @ObservedObject private var store = PlatformLibrarySnapshotStore.shared
     @ObservedObject private var manager = MusicAccountManager.shared
@@ -26,6 +26,12 @@ struct PhoneRecommendationPage: View {
         }
     }
 
+    /// 按屏宽算出「一屏正好四张」的边长，行距 10。
+    private var cardSide: CGFloat {
+        let width = UIScreen.main.bounds.width
+        return max(64, (width - 32 - 3 * 10) / 4)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
             HomePlatformRecommendationCards()
@@ -42,11 +48,11 @@ struct PhoneRecommendationPage: View {
                         .padding(.horizontal, 16)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHGrid(rows: Array(repeating: GridItem(.fixed(96), spacing: 10, alignment: .top), count: 3),
+                        LazyHGrid(rows: Array(repeating: GridItem(.fixed(cardSide), spacing: 10, alignment: .top), count: 3),
                                   alignment: .top, spacing: 10) {
                             ForEach(items) { item in
                                 card(item)
-                                    .frame(width: 82)
+                                    .frame(width: cardSide)
                             }
                         }
                         .padding(.horizontal, 16)
@@ -67,7 +73,7 @@ struct PhoneRecommendationPage: View {
                 CachedAsyncImage(url: URL(string: item.playlist.coverURL ?? "")) {
                     Color.primary.opacity(0.08)
                 }
-                .frame(width: 82, height: 82)
+                .frame(width: cardSide, height: cardSide)
 
                 Text(item.provider.badgeName)
                     .appFont(size: 9, weight: .semibold)

@@ -59,11 +59,26 @@ private struct AppRootNavigationTitle: ViewModifier {
     @Environment(\.compactWindowLayout) private var compactWindowLayout
 
     func body(content: Content) -> some View {
+        #if os(iOS)
+        // 大标题不再交给系统导航栏（那会占掉一整条状态栏下方的高度），
+        // 改为页内自绘，标题紧贴状态栏，三个根页面整体上提。
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .appFont(size: 32, weight: .bold)
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.top, 2)
+                .padding(.bottom, 8)
+                .accessibilityAddTraits(.isHeader)
+                .appMainTitle()
+            content
+        }
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
+        #else
         content
-            #if os(iOS)
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.large)
-            #else
             .navigationTitle(compactWindowLayout ? "" : title)
             .toolbar {
                 // AppKit's editor-style title moves leading when actions appear.
@@ -76,7 +91,7 @@ private struct AppRootNavigationTitle: ViewModifier {
                     }
                 }
             }
-            #endif
+        #endif
     }
 }
 
