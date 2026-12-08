@@ -3,6 +3,7 @@ import Foundation
 /// 歌曲评论按「歌曲自己的平台」取，而不是跟着当前浏览音源走。
 /// 以前 `SongCommentsStore` 只把网易云的 id 传下去，QQ / 酷狗 / 汽水的歌
 /// 在网易云那边查不到对应 ID，于是永远显示“还没有评论”。
+@MainActor
 enum TrackCommentsLoader {
     static func page(for track: Track,
                      sort: SongCommentSort,
