@@ -28,13 +28,29 @@ enum TrackCommentsLoader {
 
     private static func neteasePage(trackID: Int, sort: SongCommentSort,
                                     offset: Int, before: Double, limit: Int) async throws -> SongCommentsPage {
-        let client = await UnblockSessionPool.shared.neteaseClient()
+        let client: NeteaseClient
+        if NeteaseClient.shared.isLoggedIn {
+            client = NeteaseClient.shared
+        } else {
+            client = await UnblockSessionPool.shared.neteaseClient()
+        }
         let resource = "R_SO_4_\(trackID)"
         let path = sort == .hot ? "/v1/resource/hotcomments/\(resource)" : "/v1/resource/comments/\(resource)"
         let data = try await client.weapi(path, ["rid": trackID, "offset": offset,
                                                 "limit": limit, "beforeTime": before])
-        return try client.decoded(SongCommentsPage.self, from: data)
+        guard var object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw ProviderRequestError.decoding("评论")
+        }
+        // 匿名客户端拿不到热评接口时会返回空 hotComments；用普通评论按点赞排一份。
+        if let hot = object["hotComments"] as? [[String: Any]], hot.isEmpty,
+           let comments = object["comments"] as? [[String: Any]], !comments.isEmpty {
+            object["hotComments"] = Array(comments.sorted {
+                ($0["likedCount"] as? Int ?? 0) > ($1["likedCount"] as? Int ?? 0)
+            }.prefix(20))
+        }
+        return try PlatformMusicAPI.decode(SongCommentsPage.self, object)
     }
+
 
     // MARK: - QQ 音乐
 
@@ -43,7 +59,7 @@ enum TrackCommentsLoader {
         let page = try await QQMusicAPI.shared.comments(songID: song.id,
                                                         limit: limit,
                                                         pagenum: offset / max(1, limit))
-        return try Self.page(from: page.comments, total: page.total, offset: offset)
+        return try Self.page(from: page.comments, total: page.total, offset: offset, hot: true)
     }
 
     // MARK: - 酷狗
@@ -54,7 +70,7 @@ enum TrackCommentsLoader {
                                                            hash: song.kugouHash,
                                                            page: offset / max(1, limit) + 1,
                                                            limit: limit)
-        return try Self.page(from: page.comments, total: page.total, offset: offset)
+        return try Self.page(from: page.comments, total: page.total, offset: offset, hot: true)
     }
 
     // MARK: - 汽水
@@ -69,7 +85,7 @@ enum TrackCommentsLoader {
     }
 
     private static func page(from comments: [ProviderSongComment],
-                             total: Int, offset: Int) throws -> SongCommentsPage {
+                             total: Int, offset: Int, hot: Bool = false) throws -> SongCommentsPage {
         let mapped: [[String: Any]] = comments.map { comment in
             ["commentId": comment.id,
              "content": comment.content,
@@ -80,9 +96,12 @@ enum TrackCommentsLoader {
                       "avatarUrl": comment.avatarURL?.absoluteString ?? ""]]
         }
         let hasMore = mapped.isEmpty ? false : offset + mapped.count < total
+        let hotList = hot ? Array(mapped.sorted {
+            ($0["likedCount"] as? Int ?? 0) > ($1["likedCount"] as? Int ?? 0)
+        }.prefix(20)) : []
         return try PlatformMusicAPI.decode(SongCommentsPage.self, [
             "comments": mapped,
-            "hotComments": [],
+            "hotComments": hotList,
             "total": total,
             "more": hasMore,
             "hasMore": hasMore

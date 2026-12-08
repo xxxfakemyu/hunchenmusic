@@ -35,18 +35,51 @@ struct AudioEffectsPanel: View {
                         Label("均衡器", systemImage: "slider.horizontal.3")
                     }
                     if store.eqEnabled {
-                        slider("低频", value: $store.eqLow, range: -12...12, display: String(format: "%+.0f dB", store.eqLow))
-                        slider("中频", value: $store.eqMid, range: -12...12, display: String(format: "%+.0f dB", store.eqMid))
-                        slider("高频", value: $store.eqHigh, range: -12...12, display: String(format: "%+.0f dB", store.eqHigh))
-                        Button("恢复默认") {
-                            store.eqLow = 0
-                            store.eqMid = 0
-                            store.eqHigh = 0
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(AudioEffectsStore.Preset.allCases) { preset in
+                                    Button(preset.rawValue) {
+                                        withAnimation(.easeOut(duration: 0.18)) { store.apply(preset) }
+                                    }
+                                    .buttonStyle(.plain)
+                                    .appFont(size: 13, weight: .semibold)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(
+                                        Capsule().fill(store.eqBands == preset.gains
+                                                       ? Theme.accent.opacity(0.28)
+                                                       : Color.primary.opacity(0.07))
+                                    )
+                                }
+                            }
+                            .padding(.vertical, 2)
                         }
-                        .disabled(store.eqLow == 0 && store.eqMid == 0 && store.eqHigh == 0)
+
+                        ForEach(Array(AudioEffectsStore.frequencies.indices), id: \.self) { index in
+                            HStack(spacing: 10) {
+                                Text(AudioEffectsStore.frequencyLabel(index))
+                                    .appFont(size: 12, weight: .medium)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 38, alignment: .leading)
+                                Slider(value: Binding(
+                                    get: { store.eqBands.indices.contains(index) ? store.eqBands[index] : 0 },
+                                    set: { newValue in
+                                        guard store.eqBands.indices.contains(index) else { return }
+                                        store.eqBands[index] = newValue
+                                    }
+                                ), in: -12...12, step: 0.5)
+                                Text(String(format: "%+.1f", store.eqBands.indices.contains(index) ? store.eqBands[index] : 0))
+                                    .appFont(size: 11)
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                                    .frame(width: 42, alignment: .trailing)
+                            }
+                        }
+                        Button("恢复默认") { store.apply(.flat) }
+                            .disabled(store.eqBands.allSatisfy { $0 == 0 })
                     }
                 } footer: {
-                    Text("120Hz 低频、1kHz 中频、4.5kHz 高频三段，改动立即作用到当前这首。")
+                    Text("31Hz–8kHz 九段，六个预设一键套用，改动立即作用到当前这首。")
                 }
 
                 Section {

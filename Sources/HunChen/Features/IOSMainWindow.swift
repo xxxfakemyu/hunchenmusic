@@ -819,6 +819,7 @@ public struct IOSMainWindow: View {
     @State private var selectedTab: IOSTab = .home
 
     @State private var showLogin = false
+    @State private var showsLibrarySheet = false
     @State private var homePath: [Destination] = []
     @State private var searchPath: [Destination] = []
     @State private var libraryPath: [Destination] = []
@@ -1070,12 +1071,26 @@ public struct IOSMainWindow: View {
                     .padding(.bottom, 8)
                     .zIndex(10)
             } else {
-                dockBar
+                PhoneDockBar(selection: $selectedTab, onSelect: popToRoot)
                     .zIndex(10)
             }
+            libraryAvatarButton
+                .opacity(homePath.isEmpty && searchPath.isEmpty ? 1 : 0)
+                .allowsHitTesting(homePath.isEmpty && searchPath.isEmpty)
+                .zIndex(11)
         }
         .ignoresSafeArea(.container, edges: .bottom)
         .animation(.easeInOut(duration: 0.16), value: selectedTab)
+        .fullScreenCover(isPresented: $showsLibrarySheet) {
+            NavigationStack {
+                LibraryView(showLogin: $showLogin)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("完成") { showsLibrarySheet = false }
+                        }
+                    }
+            }
+        }
     }
 
     /// 横屏不再挂播放条：四个图标，前三个是 tab，第四个是当前歌曲封面。
@@ -1111,6 +1126,27 @@ public struct IOSMainWindow: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 5)
         .modifier(LegacyTabSurface())
+    }
+
+    /// 右上角头像：Dock 只剩「推荐 / 歌曲 / 探索」，我的从这里进。
+    private var libraryAvatarButton: some View {
+        VStack {
+            HStack {
+                Spacer()
+                Button { showsLibrarySheet = true } label: {
+                    Image(systemName: "person.crop.circle")
+                        .appFont(size: 22, weight: .semibold)
+                        .foregroundStyle(.primary)
+                        .frame(width: 36, height: 36)
+                        .background(.ultraThinMaterial, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("我的")
+                .padding(.trailing, 16)
+                .padding(.top, 8)
+            }
+            Spacer()
+        }
     }
 
     /// 贴底的一整块 Dock：播放条和三个 tab 同处一块模糊玻璃里，

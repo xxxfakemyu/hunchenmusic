@@ -127,6 +127,7 @@ struct PlaylistDetailView: View {
     var body: some View {
         ScrollViewReader { proxy in
             onlineContent
+                .background(PlaylistCoverBackdrop(coverURL: model.detail?.coverImgUrl))
                 .panelRefresh(key: "playlist:\(playlistID):\(account.libraryRevision):\(downloads.network.isKnown):\(downloads.network.connected)") {
                     await loadPlaylist(force: $0)
                 }

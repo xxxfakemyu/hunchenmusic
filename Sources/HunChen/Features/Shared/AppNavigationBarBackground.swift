@@ -208,13 +208,12 @@ private final class NavigationGlassController: UIViewController {
         if reduceTransparency {
             appearance.backgroundColor = pageBackground ?? .systemBackground
         } else {
-            appearance.backgroundEffect = UIBlurEffect(style: dark
-                ? .systemUltraThinMaterialDark : .systemUltraThinMaterialLight)
-            appearance.backgroundColor = (dark ? UIColor.black : .white)
-                .withAlphaComponent(GlassSurfaceStyle.faceOpacity(dark: dark))
-            appearance.backgroundImage = faceHighlight()
-            appearance.shadowColor = UIColor.white.withAlphaComponent(
-                GlassSurfaceStyle.highlightOpacity(dark: dark) * 0.35)
+            // 滚动时不再切白磨砂：那层亮面会在深色页面顶部拉出一条白带。
+            // 保持完全透明，返回键与按钮直接叠在内容上。
+            appearance.backgroundEffect = nil
+            appearance.backgroundColor = .clear
+            appearance.backgroundImage = nil
+            appearance.shadowColor = .clear
         }
         let fontName = UIStyleStore.shared.fontName
         if !fontName.isEmpty,

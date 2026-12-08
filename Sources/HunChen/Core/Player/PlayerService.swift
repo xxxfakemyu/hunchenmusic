@@ -1584,7 +1584,7 @@ final class PlayerService: ObservableObject {
         externalQualityTitle = resolved.unblockSource?.title
         currentUnblockSourceID = resolved.unblockSource?.id
         if let source = resolved.unblockSource {
-            ToastCenter.shared.show(String(localized: "已使用 \(source.displayName) 音源"))
+            ToastCenter.shared.show(String(localized: "已使用 \(source.displayName)"))
         }
         if resolved.isTrial {
             isTrial = true

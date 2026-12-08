@@ -187,17 +187,14 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     /// 每条音轨都会新建一个 `AudioPlayer`，音效节点跟着新建并串在
     /// rateNode 之后：EQ → 动态压缩（夜间）→ 混响（空间）。
     private func installAudioEffects(on player: AudioPlayer) {
-        let eq = AVAudioUnitEQ(numberOfBands: 3)
-        eq.bands[0].filterType = .lowShelf
-        eq.bands[0].frequency = 120
-        eq.bands[0].bandwidth = 1.2
-        eq.bands[1].filterType = .parametric
-        eq.bands[1].frequency = 1000
-        eq.bands[1].bandwidth = 1.4
-        eq.bands[2].filterType = .highShelf
-        eq.bands[2].frequency = 4500
-        eq.bands[2].bandwidth = 1.2
-        for band in eq.bands { band.bypass = false }
+        let eq = AVAudioUnitEQ(numberOfBands: AudioEffectsStore.frequencies.count)
+        for (index, band) in eq.bands.enumerated() {
+            let hz = Float(AudioEffectsStore.frequencies[index])
+            band.filterType = index == 0 ? .lowShelf : (index == eq.bands.count - 1 ? .highShelf : .parametric)
+            band.frequency = hz
+            band.bandwidth = index == 0 || index == eq.bands.count - 1 ? 1.2 : 0.7
+            band.bypass = false
+        }
         eq.bypass = true
 
         let dynamics = Self.makeDynamicsNode()
@@ -228,10 +225,10 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     func applyAudioEffects() {
         let settings = AudioEffectsStore.shared
         eqNode?.bypass = !settings.eqEnabled
-        if let bands = eqNode?.bands, bands.count == 3 {
-            bands[0].gain = Float(settings.eqLow)
-            bands[1].gain = Float(settings.eqMid)
-            bands[2].gain = Float(settings.eqHigh)
+        if let bands = eqNode?.bands {
+            for (index, band) in bands.enumerated() where index < settings.eqBands.count {
+                band.gain = Float(settings.eqBands[index])
+            }
         }
 
         if let dynamics = dynamicsNode {

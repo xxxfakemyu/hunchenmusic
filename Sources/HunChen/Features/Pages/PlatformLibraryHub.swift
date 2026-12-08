@@ -17,10 +17,13 @@ struct PlatformLibraryHub: View {
     @AppStorage("library.customName") private var customName = ""
     @AppStorage("library.customAvatar") private var customAvatarFile = ""
 
-    private var providers: [MusicProvider] {
-        let logged = Set(manager.accounts.map(\.provider))
-        let withSnapshot = store.availableProviders
-        return MusicProvider.allCases.filter { logged.contains($0) || withSnapshot.contains($0) }
+    /// 五个音源固定展示：没登录的显示成「未登录 · 点此登录」，
+    /// 不会再因为没快照就整块消失。
+    private var providers: [MusicProvider] { MusicProvider.allCases }
+
+    private func isLoggedIn(_ provider: MusicProvider) -> Bool {
+        manager.accounts.contains { $0.provider == provider }
+            || provider.canonical == account.provider.canonical
     }
 
     var body: some View {
@@ -122,17 +125,27 @@ struct PlatformLibraryHub: View {
 
     private func platformSection(_ provider: MusicProvider) -> some View {
         let snapshot = store.snapshot(for: provider)
+        let logged = isLoggedIn(provider)
         let playlists = (snapshot?.playlists ?? []).filter { !$0.isLikedSongsList || $0.trackCount > 0 }
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 avatar(url: snapshot?.avatarURL ?? (provider == account.provider ? account.profile?.avatarUrl : nil), size: 28)
                 Text(provider.shortName)
                     .appFont(size: 17, weight: .semibold)
-                Text(">\(playlists.count)")
-                    .appFont(size: 12)
-                    .foregroundStyle(.secondary)
+                if logged {
+                    Text(">\(playlists.count)")
+                        .appFont(size: 12)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("未登录")
+                        .appFont(size: 11, weight: .medium)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(.primary.opacity(0.07)))
+                }
                 Spacer(minLength: 0)
-                if playlists.isEmpty {
+                if logged, playlists.isEmpty {
                     Text("刷新一次后显示")
                         .appFont(size: 11)
                         .foregroundStyle(.tertiary)
@@ -144,8 +157,8 @@ struct PlatformLibraryHub: View {
                     switchTo(provider)
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "arrow.clockwise")
-                        Text("切到\(provider.shortName)拉取歌单")
+                        Image(systemName: logged ? "arrow.clockwise" : "person.crop.circle.badge.plus")
+                        Text(logged ? "切到\(provider.shortName)拉取歌单" : "点此登录这个音源")
                     }
                     .appFont(size: 13, weight: .medium)
                     .padding(.vertical, 10)
@@ -174,6 +187,7 @@ struct PlatformLibraryHub: View {
             }
         }
         .padding(.top, 2)
+        .opacity(logged ? 1 : 0.62)
         .overlay(alignment: .topTrailing) {
             if switchingProvider == provider {
                 ProgressView().scaleEffect(0.9)
