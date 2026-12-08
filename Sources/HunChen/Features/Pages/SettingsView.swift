@@ -115,6 +115,22 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section("音源") {
+                    Toggle("低音质自动升源", isOn: $settings.autoUpgradeLowQuality)
+                    Text("官方只给标准音质时，用别的源换一首更高的；找不到就保留原流。打开后这类歌起播会多等几秒。")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                    ForEach(AudioSourceID.allCases, id: \.self) { source in
+                        Toggle(source.displayName, isOn: Binding(
+                            get: { settings.isUnblockSourceEnabled(source.rawValue) },
+                            set: { settings.setUnblockSource(source.rawValue, enabled: $0) }
+                        ))
+                    }
+                    Text("换源只在歌播不了、只能试听，或上面那个开关打开时才会用到；关掉某个源它就完全不参与并发，起播也快一点。")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("本地音乐") {
                     Button {
                         showsLocalAudio = true

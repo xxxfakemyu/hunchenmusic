@@ -122,6 +122,9 @@ final class ExploreViewModel: ObservableObject {
         let requestedExposure = reset ? [] : exposureIDs
         isLoading = true
         defer { if requestID == request { isLoading = false } }
+        await ExploreRequestGate.cooldown()
+        await ExploreRequestGate.shared.acquire()
+        defer { ExploreRequestGate.shared.release() }
         do {
             var fresh: [PlaylistSummary] = []
             var charts: [ToplistItem] = []

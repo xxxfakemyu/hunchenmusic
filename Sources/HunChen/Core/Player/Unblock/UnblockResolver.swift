@@ -34,16 +34,20 @@ enum UnblockResolver {
         _ track: Track,
         quality: AudioQuality,
         excluding excluded: Set<AudioSourceID> = [],
-        purpose: Purpose = .playback
+        purpose: Purpose = .playback,
+        totalTimeout: TimeInterval = 15
     ) async -> Resolution {
         let query = UnblockQuery(track: track)
         let origin = AudioSourceID(platform: query.origin)
-        let usable = parallelSources.filter { $0.id != origin && !excluded.contains($0.id) }
+        let disabled = SettingsManager.disabledUnblockSourceIDs()
+        let usable = parallelSources.filter {
+            $0.id != origin && !excluded.contains($0.id) && !disabled.contains($0.id.rawValue)
+        }
         let ordered = await order(usable)
 
         var attempted = Set<AudioSourceID>()
         if !ordered.isEmpty {
-            let (winner, failed) = await race(ordered, query: query, quality: quality)
+            let (winner, failed) = await race(ordered, query: query, quality: quality, totalTimeout: totalTimeout)
             attempted.formUnion(failed)
             if let winner {
                 attempted.insert(winner.id)
@@ -52,6 +56,7 @@ enum UnblockResolver {
         }
 
         guard purpose == .playback, lastSource.id != origin, !excluded.contains(lastSource.id),
+              !disabled.contains(lastSource.id.rawValue),
               !Task.isCancelled, await lastSource.isAvailable()
         else { return Resolution(source: nil, attemptedSources: attempted) }
         attempted.insert(lastSource.id)
@@ -85,7 +90,8 @@ enum UnblockResolver {
     private static func race(
         _ sources: [any UnblockSource],
         query: UnblockQuery,
-        quality: AudioQuality
+        quality: AudioQuality,
+        totalTimeout: TimeInterval
     ) async -> (ResolvedAudioSource?, Set<AudioSourceID>) {
         await withTaskGroup(of: Event.self) { group in
             for (index, source) in sources.enumerated() {

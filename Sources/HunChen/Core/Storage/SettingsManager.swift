@@ -88,6 +88,8 @@ final class SettingsManager: ObservableObject {
     enum Keys {
         static let quality = "settings.audioQuality"
         static let highestQuality = "settings.alwaysHighestAudioQuality"
+        static let unblockDisabled = "settings.unblockDisabledSources"
+        static let autoUpgradeQuality = "settings.autoUpgradeLowQuality"
         static let appearance = "settings.appearance"
         static let showTranslation = "settings.showLyricsTranslation"
         static let showRomaji = "settings.showLyricsRomaji"  // migrated to `annotation`
@@ -125,6 +127,30 @@ final class SettingsManager: ObservableObject {
 
     @Published var alwaysHighestAudioQuality: Bool {
         didSet { UserDefaults.standard.set(alwaysHighestAudioQuality, forKey: Keys.highestQuality) }
+    }
+
+    /// 被手动关掉的换源。存成逗号串，网络层直接读 UserDefaults，不必跨 actor。
+    @Published var unblockDisabledSources: Set<String> {
+        didSet {
+            UserDefaults.standard.set(unblockDisabledSources.sorted().joined(separator: ","),
+                                      forKey: Keys.unblockDisabled)
+        }
+    }
+
+    /// 官方只给标准音质时，是否去别的源找更高的档位（起播可能慢一点）。
+    @Published var autoUpgradeLowQuality: Bool {
+        didSet { UserDefaults.standard.set(autoUpgradeLowQuality, forKey: Keys.autoUpgradeQuality) }
+    }
+
+    func isUnblockSourceEnabled(_ id: String) -> Bool { !unblockDisabledSources.contains(id) }
+
+    func setUnblockSource(_ id: String, enabled: Bool) {
+        if enabled { unblockDisabledSources.remove(id) } else { unblockDisabledSources.insert(id) }
+    }
+
+    static func disabledUnblockSourceIDs() -> Set<String> {
+        Set((UserDefaults.standard.string(forKey: Keys.unblockDisabled) ?? "")
+            .split(separator: ",").map(String.init).filter { !$0.isEmpty })
     }
 
     var preferredPlaybackQuality: AudioQuality {
@@ -318,6 +344,9 @@ final class SettingsManager: ObservableObject {
         let defaults = UserDefaults.standard
         audioQuality = defaults.string(forKey: Keys.quality).flatMap(AudioQuality.init) ?? .exhigh
         alwaysHighestAudioQuality = defaults.bool(forKey: Keys.highestQuality)
+        unblockDisabledSources = Set((defaults.string(forKey: Keys.unblockDisabled) ?? "")
+            .split(separator: ",").map(String.init).filter { !$0.isEmpty })
+        autoUpgradeLowQuality = defaults.object(forKey: Keys.autoUpgradeQuality) as? Bool ?? true
         enableAudioCache = defaults.object(forKey: Keys.enableAudioCache) as? Bool ?? true
         // A size somebody chose stays chosen; the untouched default becomes automatic.
         audioCacheAutomatic = defaults.object(forKey: Keys.audioCacheAutomatic) as? Bool

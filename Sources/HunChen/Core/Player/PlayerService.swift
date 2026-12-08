@@ -1466,6 +1466,20 @@ final class PlayerService: ObservableObject {
         if let urlString = data?.url {
             url = track.playbackURL(urlString)
         }
+        // 官方只肯给标准音质时，去别的源找更高的档；找不到就保留原流，不打断播放。
+        if url != nil, let served = data?.level.flatMap(AudioQuality.init(rawValue:)),
+           served < settings.preferredPlaybackQuality, settings.autoUpgradeLowQuality {
+            let upgrade = await UnblockResolver.resolve(
+                track, quality: settings.preferredPlaybackQuality,
+                excluding: excludedSources, purpose: purpose, totalTimeout: 6
+            )
+            attempted.formUnion(upgrade.attemptedSources)
+            if let better = upgrade.source, let tier = better.quality, tier > served {
+                url = better.url
+                unblock = better
+                data = nil
+            }
+        }
         // The platform refused the song or offers only a preview: look for
         // the same recording elsewhere.
         if url == nil || data?.freeTrialInfo != nil {
