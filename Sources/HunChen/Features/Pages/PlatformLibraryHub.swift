@@ -13,6 +13,7 @@ struct PlatformLibraryHub: View {
 
     @State private var switchingProvider: MusicProvider?
     @State private var showingIdentityEditor = false
+    @State private var showingSettings = false
     @AppStorage("library.customName") private var customName = ""
     @AppStorage("library.customAvatar") private var customAvatarFile = ""
 
@@ -36,6 +37,21 @@ struct PlatformLibraryHub: View {
         }
         .sheet(isPresented: $showingIdentityEditor) {
             LibraryIdentityEditor(name: $customName, avatarFile: $customAvatarFile)
+        }
+        .sheet(isPresented: $showingSettings) {
+            NavigationStack {
+                SettingsView()
+                    .navigationTitle("设置")
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("完成") { showingSettings = false }
+                        }
+                    }
+            }
+            .environment(\.openDestination, { destination in
+                showingSettings = false
+                openDestination(destination)
+            })
         }
     }
 
@@ -76,6 +92,17 @@ struct PlatformLibraryHub: View {
                 .padding(.top, 6)
             }
             Spacer(minLength: 0)
+
+            // 根页面收掉系统导航栏后，原来的齿轮会一起消失，这里补一个页内入口。
+            Button { showingSettings = true } label: {
+                Image(systemName: "gearshape")
+                    .appFont(size: 15, weight: .medium)
+                    .foregroundStyle(.primary)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(.primary.opacity(0.06)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("设置")
         }
     }
 
