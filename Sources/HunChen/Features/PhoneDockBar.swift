@@ -1,50 +1,139 @@
 import SwiftUI
 
-/// 悬浮胶囊 Dock：平时三个独立胶囊（推荐 / 歌曲 / 探索）浮在内容上；
-/// 在 Dock 上往下拉一下，歌曲才收进同一块胶囊里，跟视频一样再拉回去。
+/// 悬浮胶囊 Dock，两种形态：
+/// - 常态（compact = false）：上面一条歌曲胶囊，下面「推荐 / 探索 / 我的」那条胶囊，
+///   跟原来底栏一样，只是变成悬浮。
+/// - 下拉后（compact = true）：左圆「推荐」+ 中间歌曲胶囊 + 右圆「搜索」，录屏里拆开那一幕。
+/// 再往上推、或滑回顶部，就收回常态。
 struct PhoneDockBar: View {
     @Binding var selection: IOSTab
-    /// 由外层驱动：页面从顶部下拉时置 true，上推时置 false。
-    @Binding var merged: Bool
+    @Binding var compact: Bool
     var onSelect: (IOSTab) -> Void = { _ in }
 
     @EnvironmentObject private var player: PlayerService
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var cardOffset: CGFloat = 0
-    @State private var pullOffset: CGFloat = 0
 
     private var settle: Animation {
         reduceMotion ? .easeOut(duration: 0.15)
                     : .spring(response: 0.42, dampingFraction: 0.8)
     }
 
-    private var activeTab: IOSTab { selection }
-
     var body: some View {
         Group {
-            if merged { mergedDock } else { floatingDock }
+            if compact { compactDock } else { stackedDock }
         }
-        .animation(.spring(response: 0.40, dampingFraction: 0.82), value: merged)
-        .padding(.horizontal, 18)
-        .padding(.bottom, 26)
-        .offset(y: min(0, pullOffset) * 0.35)
-        .simultaneousGesture(mergeGesture)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 22)
+        .animation(settle, value: compact)
+        .simultaneousGesture(dockSwipe)
     }
 
-    // MARK: 分离态：三个独立胶囊
+    // MARK: 常态：歌曲在上，三个 tab 在下
 
-    private var floatingDock: some View {
+    private var stackedDock: some View {
+        VStack(spacing: 8) {
+            songBar
+            tabStrip
+        }
+        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
+    }
+
+    /// 一条独立的歌曲胶囊：封面、歌名歌手、上一首 / 播放 / 下一首。
+    private var songBar: some View {
+        HStack(spacing: 9) {
+            cover(size: 34, radius: 8)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(player.currentTrack?.name ?? String(localized: "未在播放"))
+                    .appFont(size: 14, weight: .semibold)
+                    .lineLimit(1)
+                if player.hasCurrentTrack {
+                    Text(player.currentTrack?.artistNames ?? "HunChen")
+                        .appFont(size: 10)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            PlayerTransportButton(icon: "backward.fill", label: "上一首", size: 13,
+                                  width: 26, tint: Color.primary, height: 26,
+                                  disabled: player.isFMMode, action: player.previous)
+            PlayerPlayPauseButton(
+                isPlaying: player.isPlaying, isLoading: player.showsPlaybackLoading,
+                size: 15, width: 30, tint: Color.primary, height: 30,
+                action: player.togglePlayPause
+            )
+            .disabled(!player.hasCurrentTrack)
+            PlayerTransportButton(icon: "forward.fill", label: "下一首", size: 13,
+                                  width: 26, tint: Color.primary, height: 26,
+                                  action: player.next)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 54)
+        .frame(maxWidth: .infinity)
+        .background(glass(Capsule()))
+        .contentShape(Capsule())
+        .offset(x: cardOffset)
+        .highPriorityGesture(cardSwipe)
+        .onTapGesture {
+            guard player.hasCurrentTrack else { return }
+            player.showNowPlaying = true
+        }
+        .accessibilityLabel(player.currentTrack.map { "正在播放 \($0.name)，横滑切歌" } ?? "未在播放")
+    }
+
+    /// 原来那三个 tab，收进一条胶囊里。
+    private var tabStrip: some View {
+        HStack(spacing: 0) {
+            stripTab(.home, icon: "house.fill", label: "推荐")
+            stripTab(.search, icon: "magnifyingglass", label: "探索")
+            stripTab(.library, icon: "person.fill", label: "我的")
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 56)
+        .background(glass(Capsule()))
+    }
+
+    private func stripTab(_ tab: IOSTab, icon: String, label: LocalizedStringKey) -> some View {
+        let isSelected = selection == tab
+        return Button {
+            if selection == tab { onSelect(tab) }
+            else { withAnimation(settle) { selection = tab } }
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: icon)
+                    .appFont(size: 17, weight: .semibold)
+                Text(label)
+                    .appFont(size: 9.5, weight: .semibold)
+            }
+            .foregroundStyle(isSelected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color.primary.opacity(0.72)))
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .background {
+                if isSelected { Capsule().fill(Theme.accent.opacity(0.14)) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    // MARK: 下拉后：左圆 + 中歌 + 右圆
+
+    private var compactDock: some View {
         HStack(spacing: 10) {
             circleTab(.home, icon: "house", label: "推荐")
             songPill
-            circleTab(.search, icon: "magnifyingglass", label: "探索")
+            circleTab(.search, icon: "magnifyingglass", label: "搜索")
         }
-        .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .bottom)))
+        .transition(.opacity.combined(with: .scale(scale: 1.04, anchor: .bottom)))
     }
 
     private func circleTab(_ tab: IOSTab, icon: String, label: LocalizedStringKey) -> some View {
-        let isSelected = activeTab == tab
+        let isSelected = selection == tab
         return Button {
             if selection == tab { onSelect(tab) }
             else { withAnimation(settle) { selection = tab } }
@@ -71,19 +160,15 @@ struct PhoneDockBar: View {
             player.showNowPlaying = true
         } label: {
             HStack(spacing: 9) {
-                CachedAsyncImage(url: player.currentTrack?.album.picUrl?.resizedImageURL(128)) {
-                    Color.primary.opacity(0.09)
-                }
-                    .frame(width: 36, height: 36)
-                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                cover(size: 38, radius: 10)
 
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(player.currentTrack?.name ?? String(localized: "未在播放"))
-                        .appFont(size: 14, weight: .semibold)
+                        .appFont(size: 15, weight: .semibold)
                         .lineLimit(1)
                     if player.hasCurrentTrack {
                         Text(player.currentTrack?.artistNames ?? "HunChen")
-                            .appFont(size: 10)
+                            .appFont(size: 11)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -92,13 +177,13 @@ struct PhoneDockBar: View {
 
                 PlayerPlayPauseButton(
                     isPlaying: player.isPlaying, isLoading: player.showsPlaybackLoading,
-                    size: 15, width: 30, tint: Color.primary, height: 30,
+                    size: 16, width: 30, tint: Color.primary, height: 30,
                     action: player.togglePlayPause
                 )
                 .disabled(!player.hasCurrentTrack)
             }
             .padding(.horizontal, 9)
-            .frame(height: 54)
+            .frame(height: 62)
             .frame(maxWidth: .infinity)
             .background(glass(Capsule()))
             .contentShape(Capsule())
@@ -109,99 +194,17 @@ struct PhoneDockBar: View {
         .accessibilityLabel(player.currentTrack.map { "正在播放 \($0.name)，横滑切歌" } ?? "未在播放")
     }
 
-    // MARK: 融合态：一块胶囊，歌曲在上、tab 在下
-
-    private var mergedDock: some View {
-        VStack(spacing: 2) {
-            HStack(spacing: 9) {
-                CachedAsyncImage(url: player.currentTrack?.album.picUrl?.resizedImageURL(128)) {
-                    Color.primary.opacity(0.09)
-                }
-                    .frame(width: 34, height: 34)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(player.currentTrack?.name ?? String(localized: "未在播放"))
-                        .appFont(size: 14, weight: .semibold)
-                        .lineLimit(1)
-                    if player.hasCurrentTrack {
-                        Text(player.currentTrack?.artistNames ?? "HunChen")
-                            .appFont(size: 10)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                PlayerTransportButton(icon: "backward.fill", label: "上一首", size: 14,
-                                      width: 28, tint: Color.primary, height: 28,
-                                      disabled: player.isFMMode, action: player.previous)
-                PlayerPlayPauseButton(
-                    isPlaying: player.isPlaying, isLoading: player.showsPlaybackLoading,
-                    size: 17, width: 32, tint: Color.primary, height: 32,
-                    action: player.togglePlayPause
-                )
-                PlayerTransportButton(icon: "forward.fill", label: "下一首", size: 14,
-                                      width: 28, tint: Color.primary, height: 28,
-                                      action: player.next)
-            }
-            .padding(.horizontal, 12)
-            .padding(.top, 8)
-            .gesture(cardSwipe)
-
-            Divider().opacity(0.25).padding(.horizontal, 12)
-
-            HStack(spacing: 0) {
-                mergedTab(.home, icon: "house", label: "推荐")
-                mergedTab(.search, icon: "magnifyingglass", label: "探索")
-                mergedTab(.library, icon: "person.fill", label: "我的")
-            }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 6)
-        }
-        .background(glass(RoundedRectangle(cornerRadius: 26, style: .continuous)))
-        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .transition(.opacity.combined(with: .scale(scale: 1.04, anchor: .bottom)))
-    }
-
-    private func mergedTab(_ tab: IOSTab, icon: String, label: LocalizedStringKey) -> some View {
-        let isSelected = activeTab == tab
-        return Button {
-            if selection == tab { onSelect(tab) }
-            else { withAnimation(settle) { selection = tab } }
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: icon)
-                    .appFont(size: 14, weight: .semibold)
-                    .symbolVariant(.fill)
-                Text(label)
-                    .appFont(size: 11, weight: .semibold)
-            }
-            .foregroundStyle(isSelected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color.primary.opacity(0.7)))
-            .frame(maxWidth: .infinity)
-            .frame(height: 38)
-            .background {
-                if isSelected { Capsule().fill(Theme.accent.opacity(0.16)) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
     // MARK: 手势
 
-    /// 下拉融合、上推分开；水平方向留给横滑切歌。
-    private var mergeGesture: some Gesture {
+    /// Dock 上往下拖 → 拆成左圆 / 中间歌 / 右圆；往上推 → 回常态。
+    private var dockSwipe: some Gesture {
         DragGesture(minimumDistance: 14)
-            .onChanged { value in
-                guard abs(value.translation.height) > abs(value.translation.width) else { return }
-                pullOffset = value.translation.height
-            }
             .onEnded { value in
-                defer { withAnimation(settle) { pullOffset = 0 } }
                 guard abs(value.translation.height) > abs(value.translation.width),
                       abs(value.translation.height) > 34 else { return }
-                withAnimation(settle) { merged = value.translation.height > 0 }
+                withAnimation(settle) {
+                    compact = value.translation.height > 0
+                }
             }
     }
 
@@ -219,6 +222,16 @@ struct PhoneDockBar: View {
                       abs(dx) > 64 else { return }
                 if dx < 0 { player.next() } else { player.previous() }
             }
+    }
+
+    // MARK: 组件
+
+    private func cover(size: CGFloat, radius: CGFloat) -> some View {
+        CachedAsyncImage(url: player.currentTrack?.album.picUrl?.resizedImageURL(160)) {
+            Color.primary.opacity(0.09)
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 
     private func glass<S: InsettableShape>(_ shape: S) -> some View {

@@ -820,7 +820,7 @@ public struct IOSMainWindow: View {
 
     @State private var showLogin = false
     @State private var showsLibrarySheet = false
-    @State private var dockMerged = false
+    @State private var dockCompact = false
     @State private var homePath: [Destination] = []
     @State private var searchPath: [Destination] = []
     @State private var libraryPath: [Destination] = []
@@ -1072,7 +1072,7 @@ public struct IOSMainWindow: View {
                     .padding(.bottom, 8)
                     .zIndex(10)
             } else {
-                PhoneDockBar(selection: $selectedTab, merged: $dockMerged, onSelect: popToRoot)
+                PhoneDockBar(selection: $selectedTab, compact: $dockCompact, onSelect: popToRoot)
                     .zIndex(10)
             }
             libraryAvatarButton
@@ -1131,19 +1131,19 @@ public struct IOSMainWindow: View {
     }
 
     private var avatarVisible: Bool {
-        homePath.isEmpty && searchPath.isEmpty && !dockMerged && selectedTab != .library
+        homePath.isEmpty && searchPath.isEmpty && dockCompact
     }
 
-    /// 页面往下拉时把播放条并进 Dock，往上推再拆开；横向留给列表自己的手势。
+    /// 页面下拉 → Dock 拆成左圆 / 歌 / 右圆；往上推或滑回顶部 → 收回常态。
     private var pullToMergeGesture: some Gesture {
         DragGesture(minimumDistance: 26)
             .onEnded { value in
-                // 只负责「下拉融合」；拆开交给 Dock 自己上推，免得列表一滚动就散架。
-                guard !dockMerged,
-                      value.translation.height > 60,
-                      value.translation.height > abs(value.translation.width) * 1.4 else { return }
+                guard abs(value.translation.height) > abs(value.translation.width) * 1.4,
+                      abs(value.translation.height) > 60 else { return }
+                let down = value.translation.height > 0
+                guard down != dockCompact else { return }
                 withAnimation(.spring(response: 0.40, dampingFraction: 0.82)) {
-                    dockMerged = true
+                    dockCompact = down
                 }
             }
     }
