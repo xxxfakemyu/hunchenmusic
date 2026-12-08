@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// 悬浮胶囊 Dock，两种形态：
-/// - 常态（compact = false）：上面一条歌曲胶囊，下面「推荐 / 探索 / 我的」那条胶囊，
-///   跟原来底栏一样，只是变成悬浮。
-/// - 下拉后（compact = true）：左圆「推荐」+ 中间歌曲胶囊 + 右圆「搜索」，录屏里拆开那一幕。
-/// 再往上推、或滑回顶部，就收回常态。
+/// 悬浮胶囊 Dock，两种形态之间用 matchedGeometry 连续变形：
+/// - 常态：上面一条歌曲胶囊（封面 / 歌名 / 上一首·播放·下一首），
+///   下面一条胶囊装「推荐 / 探索 / 我的」，跟原来底栏一样，只是悬浮起来。
+/// - 向下拖：歌曲条滑进中间变成一颗胶囊，左边剩「推荐」圆、右边剩「搜索」圆（录屏里那一幕）。
+/// - 向上推 / 滑回顶部：再合回常态。
 struct PhoneDockBar: View {
     @Binding var selection: IOSTab
     @Binding var compact: Bool
@@ -12,72 +12,106 @@ struct PhoneDockBar: View {
 
     @EnvironmentObject private var player: PlayerService
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var morph
 
     @State private var cardOffset: CGFloat = 0
+    @State private var dragY: CGFloat = 0
+    @State private var dragging = false
 
     private var settle: Animation {
-        reduceMotion ? .easeOut(duration: 0.15)
-                    : .spring(response: 0.42, dampingFraction: 0.8)
+        reduceMotion ? .easeOut(duration: 0.16)
+                    : .spring(response: 0.46, dampingFraction: 0.74, blendDuration: 0.12)
     }
 
     var body: some View {
-        Group {
+        ZStack(alignment: .bottom) {
             if compact { compactDock } else { stackedDock }
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 22)
+        .offset(y: dragY)
         .animation(settle, value: compact)
-        .simultaneousGesture(dockSwipe)
+        .gesture(dockSwipe, including: .all)
     }
 
-    // MARK: 常态：歌曲在上，三个 tab 在下
+    // MARK: 常态：歌条在上 + 三个 tab
 
     private var stackedDock: some View {
         VStack(spacing: 8) {
-            songBar
+            songCard(compact: false)
+                .matchedGeometryEffect(id: "songCard", in: morph)
             tabStrip
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .scale(scale: 0.86, anchor: .bottom)),
+                    removal: .opacity.combined(with: .scale(scale: 0.86, anchor: .bottom))
+                ))
         }
-        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
     }
 
-    /// 一条独立的歌曲胶囊：封面、歌名歌手、上一首 / 播放 / 下一首。
-    private var songBar: some View {
-        HStack(spacing: 9) {
-            cover(size: 34, radius: 8)
+    private var compactDock: some View {
+        HStack(spacing: 10) {
+            circleTab(.home, icon: "house", label: "推荐")
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .scale(scale: 0.7, anchor: .leading)),
+                    removal: .opacity.combined(with: .scale(scale: 0.7, anchor: .leading))
+                ))
+            songCard(compact: true)
+                .matchedGeometryEffect(id: "songCard", in: morph)
+            circleTab(.search, icon: "magnifyingglass", label: "搜索")
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .scale(scale: 0.7, anchor: .trailing)),
+                    removal: .opacity.combined(with: .scale(scale: 0.7, anchor: .trailing))
+                ))
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 1) {
+    /// 两个形态共用的一张歌曲卡，靠 matchedGeometry 连续缩放位移。
+    private func songCard(compact: Bool) -> some View {
+        HStack(spacing: compact ? 9 : 9) {
+            cover(size: compact ? 38 : 34, radius: compact ? 10 : 8)
+
+            VStack(alignment: .leading, spacing: compact ? 2 : 1) {
                 Text(player.currentTrack?.name ?? String(localized: "未在播放"))
-                    .appFont(size: 14, weight: .semibold)
+                    .appFont(size: compact ? 15 : 14, weight: .semibold)
                     .lineLimit(1)
                 if player.hasCurrentTrack {
                     Text(player.currentTrack?.artistNames ?? "HunChen")
-                        .appFont(size: 10)
+                        .appFont(size: compact ? 11 : 10)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            PlayerTransportButton(icon: "backward.fill", label: "上一首", size: 13,
-                                  width: 26, tint: Color.primary, height: 26,
-                                  disabled: player.isFMMode, action: player.previous)
-            PlayerPlayPauseButton(
-                isPlaying: player.isPlaying, isLoading: player.showsPlaybackLoading,
-                size: 15, width: 30, tint: Color.primary, height: 30,
-                action: player.togglePlayPause
-            )
-            .disabled(!player.hasCurrentTrack)
-            PlayerTransportButton(icon: "forward.fill", label: "下一首", size: 13,
-                                  width: 26, tint: Color.primary, height: 26,
-                                  action: player.next)
+            if compact {
+                PlayerPlayPauseButton(
+                    isPlaying: player.isPlaying, isLoading: player.showsPlaybackLoading,
+                    size: 16, width: 30, tint: Color.primary, height: 30,
+                    action: player.togglePlayPause
+                )
+                .disabled(!player.hasCurrentTrack)
+            } else {
+                PlayerTransportButton(icon: "backward.fill", label: "上一首", size: 13,
+                                      width: 26, tint: Color.primary, height: 26,
+                                      disabled: player.isFMMode, action: player.previous)
+                PlayerPlayPauseButton(
+                    isPlaying: player.isPlaying, isLoading: player.showsPlaybackLoading,
+                    size: 15, width: 30, tint: Color.primary, height: 30,
+                    action: player.togglePlayPause
+                )
+                .disabled(!player.hasCurrentTrack)
+                PlayerTransportButton(icon: "forward.fill", label: "下一首", size: 13,
+                                      width: 26, tint: Color.primary, height: 26,
+                                      action: player.next)
+            }
         }
         .padding(.horizontal, 10)
-        .frame(height: 54)
+        .frame(height: compact ? 62 : 54)
         .frame(maxWidth: .infinity)
         .background(glass(Capsule()))
         .contentShape(Capsule())
         .offset(x: cardOffset)
-        .highPriorityGesture(cardSwipe)
+        .simultaneousGesture(cardSwipe)
         .onTapGesture {
             guard player.hasCurrentTrack else { return }
             player.showNowPlaying = true
@@ -85,7 +119,6 @@ struct PhoneDockBar: View {
         .accessibilityLabel(player.currentTrack.map { "正在播放 \($0.name)，横滑切歌" } ?? "未在播放")
     }
 
-    /// 原来那三个 tab，收进一条胶囊里。
     private var tabStrip: some View {
         HStack(spacing: 0) {
             stripTab(.home, icon: "house.fill", label: "推荐")
@@ -121,17 +154,6 @@ struct PhoneDockBar: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    // MARK: 下拉后：左圆 + 中歌 + 右圆
-
-    private var compactDock: some View {
-        HStack(spacing: 10) {
-            circleTab(.home, icon: "house", label: "推荐")
-            songPill
-            circleTab(.search, icon: "magnifyingglass", label: "搜索")
-        }
-        .transition(.opacity.combined(with: .scale(scale: 1.04, anchor: .bottom)))
-    }
-
     private func circleTab(_ tab: IOSTab, icon: String, label: LocalizedStringKey) -> some View {
         let isSelected = selection == tab
         return Button {
@@ -154,57 +176,38 @@ struct PhoneDockBar: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private var songPill: some View {
-        Button {
-            guard player.hasCurrentTrack else { return }
-            player.showNowPlaying = true
-        } label: {
-            HStack(spacing: 9) {
-                cover(size: 38, radius: 10)
+    // MARK: 手势：向下拖进去，向上拖出来
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(player.currentTrack?.name ?? String(localized: "未在播放"))
-                        .appFont(size: 15, weight: .semibold)
-                        .lineLimit(1)
-                    if player.hasCurrentTrack {
-                        Text(player.currentTrack?.artistNames ?? "HunChen")
-                            .appFont(size: 11)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                PlayerPlayPauseButton(
-                    isPlaying: player.isPlaying, isLoading: player.showsPlaybackLoading,
-                    size: 16, width: 30, tint: Color.primary, height: 30,
-                    action: player.togglePlayPause
-                )
-                .disabled(!player.hasCurrentTrack)
-            }
-            .padding(.horizontal, 9)
-            .frame(height: 62)
-            .frame(maxWidth: .infinity)
-            .background(glass(Capsule()))
-            .contentShape(Capsule())
-            .offset(x: cardOffset)
-            .gesture(cardSwipe)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(player.currentTrack.map { "正在播放 \($0.name)，横滑切歌" } ?? "未在播放")
-    }
-
-    // MARK: 手势
-
-    /// Dock 上往下拖 → 拆成左圆 / 中间歌 / 右圆；往上推 → 回常态。
     private var dockSwipe: some Gesture {
-        DragGesture(minimumDistance: 14)
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+            .onChanged { value in
+                guard abs(value.translation.height) > abs(value.translation.width) else { return }
+                dragging = true
+                // 跟手位移，给一点拖动反馈；最多 10pt，别飘。
+                dragY = max(-10, min(10, value.translation.height * 0.12))
+            }
             .onEnded { value in
-                guard abs(value.translation.height) > abs(value.translation.width),
-                      abs(value.translation.height) > 34 else { return }
-                withAnimation(settle) {
-                    compact = value.translation.height > 0
+                guard abs(value.translation.height) > abs(value.translation.width) else {
+                    dragY = 0
+                    dragging = false
+                    return
                 }
+                let dy = value.translation.height
+                let velocity = value.predictedEndTranslation.height
+                dragY = 0
+                dragging = false
+
+                // 向下（dy > 0）→ 收成左圆 / 歌 / 右圆；向上 → 回到常态。
+                let wantsCompact: Bool
+                if abs(dy) < 18 {
+                    // 甩动为主：用手指预测落点判断方向，避免小抖动改变状态。
+                    guard abs(velocity) > 60 else { return }
+                    wantsCompact = velocity > 0
+                } else {
+                    wantsCompact = dy > 0
+                }
+                guard wantsCompact != compact else { return }
+                withAnimation(settle) { compact = wantsCompact }
             }
     }
 
@@ -236,7 +239,7 @@ struct PhoneDockBar: View {
 
     private func glass<S: InsettableShape>(_ shape: S) -> some View {
         DockGlassBackground(shape: shape)
-            .shadow(color: .black.opacity(0.22), radius: 14, y: 6)
+            .shadow(color: .black.opacity(0.2), radius: 14, y: 6)
     }
 }
 
