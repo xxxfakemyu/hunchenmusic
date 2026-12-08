@@ -176,8 +176,7 @@ struct PlatformLibraryHub: View {
             switchingProvider = provider
             Task {
                 try? await manager.activateProvider(provider, preservingPlayback: true)
-                try? await Task.sleep(nanoseconds: 100_000_000)
-                    await MainActor.run {
+                await MainActor.run {
                     switchingProvider = nil
                     openDestination(.sidebar(.likedSongs))
                 }
@@ -191,7 +190,6 @@ struct PlatformLibraryHub: View {
         switchingProvider = provider
         Task {
             try? await manager.activateProvider(provider, preservingPlayback: true)
-            try? await Task.sleep(nanoseconds: 100_000_000)
             await MainActor.run {
                 switchingProvider = nil
                 openDestination(.playlist(playlist.id))
@@ -204,7 +202,6 @@ struct PlatformLibraryHub: View {
         switchingProvider = provider
         Task {
             try? await manager.activateProvider(provider, preservingPlayback: true)
-            try? await Task.sleep(nanoseconds: 100_000_000)
             await MainActor.run {
                 switchingProvider = nil
                 openDestination(.librarySection(.createdPlaylists))

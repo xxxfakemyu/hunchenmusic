@@ -390,7 +390,8 @@ final class MusicAccountManager: ObservableObject {
     private func activate(_ provider: MusicProvider, preservingPlayback: Bool = false) async {
         if !preservingPlayback { PlayerService.shared.resetForMusicAccountChange() }
         MusicProviderContext.shared.activate(provider)
-        await AccountStore.shared.changeProvider(provider, preservingPlayback: preservingPlayback)
+        await AccountStore.shared.changeProvider(provider, preservingPlayback: preservingPlayback,
+                                                 waitForLibrary: !preservingPlayback)
     }
     func forgetCurrent() throws {
         guard let id = currentID else { return }

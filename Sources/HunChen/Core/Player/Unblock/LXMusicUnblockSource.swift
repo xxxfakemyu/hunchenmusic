@@ -106,24 +106,41 @@ struct LXMusicUnblockSource: UnblockSource {
 
     private func resolve(_ endpoint: LXMusicEndpoint, songID: String, level: String,
                          query: UnblockQuery) async throws -> UnblockStream? {
-        var lastError: Error?
-        for host in endpoint.hosts {
-            guard let url = endpoint.url(host: host, id: songID, level: level) else { continue }
-            let data: Data
-            do {
-                data = try await httpClient.data(from: url, source: id, operation: "resolve-\(endpoint.name)")
-            } catch {
-                // A dead mirror falls through to the next one.
-                lastError = error
-                continue
+        // 同一家的镜像并行打，别排队等 8 秒；任何一个先答上就用它。
+        let answers = await withTaskGroup(of: Self.HostResult.self) { group in
+            for host in endpoint.hosts {
+                guard let url = endpoint.url(host: host, id: songID, level: level) else { continue }
+                group.addTask {
+                    do {
+                        let data = try await httpClient.data(from: url, source: id,
+                                                             operation: "resolve-\(endpoint.name)")
+                        return .data(data)
+                    } catch { return .failure(error) }
+                }
             }
-            guard let answer = Self.Answer(data) else { throw AudioSourceProviderError.invalidResponse }
-            // The service answered; a miss here is a miss on every mirror.
-            guard let candidate = answer.candidate(for: query) else { return nil }
-            return await Self.stream(candidate, query: query)
+            var results: [Self.HostResult] = []
+            for await result in group { results.append(result) }
+            return results
+        }
+        var lastError: Error?
+        for answer in answers {
+            switch answer {
+            case .data(let data):
+                guard let parsed = Self.Answer(data) else { continue }
+                // 服务已经答复，这里是「没有这首歌」而不是镜像挂了。
+                guard let candidate = parsed.candidate(for: query) else { return nil }
+                return await Self.stream(candidate, query: query)
+            case .failure(let error):
+                lastError = error
+            }
         }
         if let lastError { throw lastError }
         return nil
+    }
+
+    private enum HostResult {
+        case data(Data)
+        case failure(Error)
     }
 
     /// A verified stream from one answer.

@@ -86,11 +86,18 @@ final class AccountStore: ObservableObject {
         }
     }
 
-    func changeProvider(_ value: MusicProvider, preservingPlayback: Bool = false) async {
+    /// - Parameters:
+    ///   - preservingPlayback: 浏览用切换，不打断播放，也不清空当前导航栈。
+    ///   - waitForLibrary: 是否等资料与音乐库同步完再返回。浏览用切换传 false，
+    ///     调用方可以立刻跳页面，同步在后台继续。
+    func changeProvider(_ value: MusicProvider, preservingPlayback: Bool = false,
+                        waitForLibrary: Bool = true) async {
         bootstrapGeneration += 1
         cancelPlaylistSync()
         provider = value
-        sessionRevision = UUID()
+        // 清空导航栈是为了丢掉上一个平台的页面，但浏览切换要马上 push 新页面，
+        // 先清栈会把刚 push 的页面一起清掉，所以只在真正切账号时清。
+        if !preservingPlayback { sessionRevision = UUID() }
         pendingPlatformLikes = [:]
         profileBinding = nil
         profile = nil
@@ -101,7 +108,11 @@ final class AccountStore: ObservableObject {
             PlayerService.shared.activateAccount(scope: offlineScope)
             DownloadManager.shared.activate(accountScope: offlineScope)
         }
-        await bootstrap()
+        if waitForLibrary {
+            await bootstrap()
+        } else {
+            Task { await self.bootstrap() }
+        }
     }
 
     /// Called at launch and after login succeeds.

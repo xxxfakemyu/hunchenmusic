@@ -97,7 +97,6 @@ struct PhoneRecommendationPage: View {
         switching = item.provider
         Task {
             try? await manager.activateProvider(item.provider, preservingPlayback: true)
-            try? await Task.sleep(nanoseconds: 100_000_000)
             await MainActor.run {
                 switching = nil
                 openDestination(.playlist(item.playlist.id))
