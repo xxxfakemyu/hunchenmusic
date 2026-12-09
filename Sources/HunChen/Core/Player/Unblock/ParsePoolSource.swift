@@ -66,7 +66,7 @@ struct ParsePoolSource: UnblockSource {
     // MARK: - Ordering and IDs
 
     /// The track's own platform first, then the rest in a fixed order.
-    private static func platformOrder(_ origin: MusicProvider) -> [ParseEndpoint.Platform] {
+    static func platformOrder(_ origin: MusicProvider) -> [ParseEndpoint.Platform] {
         switch origin {
         case .netease: return [.wy, .tx, .kg, .kw]
         case .qq: return [.tx, .wy, .kg, .kw]
@@ -75,7 +75,7 @@ struct ParsePoolSource: UnblockSource {
         }
     }
 
-    private static func songID(_ platform: ParseEndpoint.Platform,
+    static func songID(_ platform: ParseEndpoint.Platform,
                                query: UnblockQuery) async throws -> String? {
         switch platform {
         case .wy:

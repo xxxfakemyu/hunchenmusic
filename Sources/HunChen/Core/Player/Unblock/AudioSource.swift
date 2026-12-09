@@ -8,6 +8,8 @@ enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
     case lxMusic = "lxmusic"
     /// Every musicdl parsing backend in one pool.
     case parsePool = "parsePool"
+    /// 洛雪自定义源脚本（用户导入的 .js）。
+    case lxScript = "lxScript"
     case netease
     case qq
     case kugou
@@ -24,7 +26,7 @@ enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
 
     var platform: MusicProvider? {
         switch self {
-        case .pyncmd, .lxMusic, .parsePool: return nil
+        case .pyncmd, .lxMusic, .parsePool, .lxScript: return nil
         case .netease: return .netease
         case .qq: return .qq
         case .kugou: return .kugou
@@ -37,6 +39,7 @@ enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
         case .pyncmd: return "pyncmd"
         case .lxMusic: return "洛雪音源"
         case .parsePool: return "解析池"
+        case .lxScript: return "自定义音源"
         default: return platform?.name ?? rawValue
         }
     }

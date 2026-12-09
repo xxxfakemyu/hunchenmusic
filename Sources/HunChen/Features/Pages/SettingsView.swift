@@ -131,6 +131,10 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section("自定义音源") {
+                    LXScriptRows()
+                }
+
                 Section("酷狗概念版") {
                     KugouConceptCheckInRows()
                 }
@@ -394,6 +398,38 @@ private struct KugouConceptCheckInRows: View {
         }
         .disabled(checkIn.isRunning)
         Text(checkIn.message)
+            .font(Theme.Typography.caption)
+            .foregroundStyle(.secondary)
+    }
+}
+
+/// 洛雪自定义源：导入 .js、开关、删除。脚本跑在应用内的 JavaScriptCore 里。
+private struct LXScriptRows: View {
+    @ObservedObject private var store = LXScriptStore.shared
+    @State private var importing = false
+
+    var body: some View {
+        Button {
+            importing = true
+        } label: {
+            Label("导入 .js 音源脚本", systemImage: "square.and.arrow.down")
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            for url in urls { store.importScript(from: url) }
+        }
+        ForEach(store.scripts) { script in
+            Toggle(script.name, isOn: Binding(
+                get: { script.isEnabled },
+                set: { store.setEnabled($0, for: script) }
+            ))
+            .contextMenu {
+                Button("删除这个脚本", role: .destructive) { store.remove(script) }
+            }
+        }
+        Text(store.scripts.isEmpty
+             ? "还没有脚本。洛雪的自定义源 .js 都能直接导入，用它在没源或音质太低时顶上。"
+             : "脚本里能跑的接口会被用在换源的最后一环；哪个脚本报错，就在日志里看它缺什么。")
             .font(Theme.Typography.caption)
             .foregroundStyle(.secondary)
     }

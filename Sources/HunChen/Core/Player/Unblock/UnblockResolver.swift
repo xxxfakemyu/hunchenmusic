@@ -26,7 +26,7 @@ enum UnblockResolver {
 
     private static let log = Logger(subsystem: "app.hunchen.ccc", category: "audio-source")
     private static let parallelSources: [any UnblockSource] = [
-        PyncmdUnblockSource(), LXMusicUnblockSource(), ParsePoolSource(), NeteaseUnblockSource(), QQUnblockSource(), KugouUnblockSource(),
+        PyncmdUnblockSource(), LXMusicUnblockSource(), ParsePoolSource(), LXScriptUnblockSource(), NeteaseUnblockSource(), QQUnblockSource(), KugouUnblockSource(),
     ]
     private static let lastSource: any UnblockSource = QishuiUnblockSource()
 
