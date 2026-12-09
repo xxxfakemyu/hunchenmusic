@@ -30,7 +30,7 @@ final class QualityBridge {
         }
         let collected = await withTaskGroup(of: (Int, [AudioQualityOption]?).self) { group in
             for (index, job) in jobs.enumerated() {
-                group.addTask { (index, await job.value) }
+                group.addTask { (index, await job.1.value) }
             }
             group.addTask {
                 try? await Task.sleep(nanoseconds: UInt64(budget * 1_000_000_000))
@@ -64,7 +64,7 @@ final class QualityBridge {
     /// 平台爱把 128k 报成「高品质」。既然我们有实测码率，就用码率定档：
     /// 低于 200k 一律降成标准，200k–900k 算高品质，900k 以上才算无损。
     static func normalized(_ option: AudioQualityOption) -> AudioQualityOption {
-        guard let bits = option.bitrate, bits > 0, bits.isFinite else { return option }
+        guard let bits = option.bitrate, bits > 0 else { return option }
         let measured: AudioQuality
         if bits >= 900_000 { measured = .lossless }
         else if bits >= 200_000 { measured = .exhigh }
