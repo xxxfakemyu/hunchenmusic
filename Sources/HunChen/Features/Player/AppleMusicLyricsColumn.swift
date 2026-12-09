@@ -82,7 +82,7 @@ struct AppleMusicLyricsColumn: View {
             let fontSize = primaryFontSize(width: viewport.size.width)
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 25 * fontSize / 36) {
+                    LazyVStack(alignment: .leading, spacing: 30 * fontSize / 36) {
                         Color.clear.frame(height: viewport.size.height * anchor.y)
                         ForEach(Array(lyrics.lines.enumerated()), id: \.element.id) { index, line in
                             AppleMusicLyricRow(
@@ -758,11 +758,15 @@ private struct AppleMusicLyricRow: View, Equatable {
                 if settings.showLyricsTranslation, let translation = line.translation {
                     Text(translation)
                         .font(annotationFont)
-                        .padding(.top, 7)
+                        .lineSpacing(fontSize * 0.10)
+                        .padding(.top, max(9, fontSize * 0.26))
                         .padding(.bottom, 4)
                         .foregroundStyle(annotationColor)
                 }
             }
+            // 自装的手写字体常常报一行的高度比字形本身矮，行末会被下一行压住；
+            // 这一段留白给字形留出溢出的位置。
+            .padding(.bottom, fontSize * 0.14)
             .foregroundStyle(.white)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)

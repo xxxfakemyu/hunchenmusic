@@ -80,6 +80,8 @@ struct LyricText: View {
             Text(line.text.isEmpty ? "♪" : line.text)
                 .font(.app(size: size, weight: weight))
                 .foregroundStyle(color)
+                // 折行时按字号给一点行距，避免自定义字体的升降部互相咬住。
+                .lineSpacing(size * 0.16)
         }
     }
 }
