@@ -1243,9 +1243,19 @@ final class PlayerService: ObservableObject {
             servedQishuiQualityOption = nil
             servedQuality = bridged.quality?.rawValue
             isTrial = false
-            _ = await loadResolvedURL(track, url: bridged.url, durationMS: nil,
-                                      generation: generation, resumeAt: resumeAt)
-            return
+            let loaded = await loadResolvedURL(track, url: bridged.url, durationMS: nil,
+                                               generation: generation, resumeAt: resumeAt)
+            guard generation == resolveGeneration else { return }
+            if case .loaded = loaded { return }
+            // 这个源的直链没装上（过期、403、格式不对）：把状态退回干净，
+            // 继续走原平台，别让整首歌停在准备阶段。
+            currentUnblockSourceID = nil
+            unblockSource = nil
+            externalQualityTitle = nil
+            externalBitrate = nil
+            reportingBitrate = nil
+            servedQuality = nil
+            attemptedUnblockSources.insert(bridged.id)
         }
 
         var data: SongURLData?
@@ -1354,11 +1364,16 @@ final class PlayerService: ObservableObject {
                                   generation: generation, resumeAt: position)
     }
 
+    /// 本次会话里已经问过档位的歌，重播/重试时不再重复扫一遍。
+    private var bridgeScannedTracks: Set<Int> = []
+
     /// 全平台最高：起播前就问一圈别的源，只有实测到无损以上才换源头播；
     /// 问不到就按原平台正常播，不会先播一遍再跳（那会在中途顿一下）。
     private func preResolveBridged(_ track: Track, generation: Int) async -> ResolvedAudioSource? {
         guard networkState.connected, track.platformSong?.source != .qishui else { return nil }
-        let options = await QualityBridge.shared.options(for: track, own: [], budget: 6)
+        guard !bridgeScannedTracks.contains(track.id) else { return nil }
+        bridgeScannedTracks.insert(track.id)
+        let options = await QualityBridge.shared.options(for: track, own: [], budget: 4)
         guard generation == resolveGeneration,
               let best = options.first,
               let source = best.sourceID,
