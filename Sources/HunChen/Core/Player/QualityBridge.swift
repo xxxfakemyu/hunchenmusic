@@ -69,7 +69,7 @@ final class QualityBridge {
     func upgrade(for track: Track, above served: AudioQuality?) async -> AudioQualityOption? {
         let options = await options(for: track, own: [])
         guard let first = options.first else { return nil }
-        guard rank(first.quality) > rank(served ?? .standard) else { return nil }
+        guard Self.rank(first.quality) > Self.rank(served ?? .standard) else { return nil }
         return first
     }
 }
