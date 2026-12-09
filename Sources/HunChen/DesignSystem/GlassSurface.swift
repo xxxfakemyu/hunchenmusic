@@ -32,6 +32,40 @@ struct LegacyGlassBackground<S: Shape>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
+        Group {
+            // 系统开了「降低透明度」就老老实实给一块不透明色块：
+            // 自己画的毛玻璃在这个模式下比色块还难看。
+            if reduceTransparency {
+                solidBlock
+            } else {
+                glassPanel
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var solidFill: Color {
+        #if os(iOS)
+        return Color(uiColor: .secondarySystemBackground)
+        #else
+        return Platform.windowBackgroundColor
+        #endif
+    }
+
+    /// 不透明色块，只留一条细分隔线跟内容分开。
+    private var solidBlock: some View {
+        shape
+            .fill(solidFill)
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.07))
+                    .frame(height: 0.5)
+            }
+            .clipShape(shape)
+    }
+
+    private var glassPanel: some View {
         GeometryReader { geo in
             glass(size: geo.size, frame: geo.frame(in: .global))
         }
@@ -51,28 +85,20 @@ struct LegacyGlassBackground<S: Shape>: View {
                 .mask(Rectangle().frame(height: 12).blur(radius: 6))
                 .clipShape(shape)
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     @ViewBuilder
     private func glass(size: CGSize, frame: CGRect) -> some View {
         if frostedGlass {
             #if os(iOS)
-            // 降低透明度开着时系统材质会变成死色块，这里改用自己的壁纸切片玻璃，
-            // 依然是半透明 + 模糊，看不出“一整块灰”。
-            if reduceTransparency, let photo = wallpaper(for: frame) {
-                slice(photo, size: size, frame: frame)
-            } else {
-                ZStack {
-                    FrostedBlurBackdrop(style: colorScheme == .dark
-                                        ? .systemThinMaterialDark
-                                        : .systemThinMaterialLight)
-                    Rectangle()
-                        .fill(colorScheme == .dark
-                              ? Color.black.opacity(0.18)
-                              : Color.white.opacity(0.10))
-                }
+            ZStack {
+                FrostedBlurBackdrop(style: colorScheme == .dark
+                                    ? .systemThinMaterialDark
+                                    : .systemThinMaterialLight)
+                Rectangle()
+                    .fill(colorScheme == .dark
+                          ? Color.black.opacity(0.18)
+                          : Color.white.opacity(0.10))
             }
             #else
             Rectangle().fill(.ultraThinMaterial)
