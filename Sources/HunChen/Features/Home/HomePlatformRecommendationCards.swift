@@ -51,7 +51,9 @@ struct HomePlatformRecommendationCards: View {
             switching = provider
             Task {
                 try? await manager.activateProvider(provider, preservingPlayback: true)
-                await MainActor.run { switching = nil }
+                switching = nil
+                // 一次点击就进推荐页，不用切完再点第二下。
+                openDestination(.homeRecommendation(.discovery(.playlists)))
             }
         } label: {
             ZStack(alignment: .topLeading) {

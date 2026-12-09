@@ -50,12 +50,15 @@ final class HomeDiscoveryModel: ObservableObject {
         let token = UUID()
         request = token
         isLoading = true
-        loadingSlots = Set(availableSlots())
+        var slots = availableSlots()
+        // 汽水这类平台本来只声明了电台，但推荐卡统一跳「推荐歌单」；缺 slot 时也补上，
+        // 否则页面只有一句「暂无内容」。
+        if !slots.contains(.playlists) { slots.append(.playlists) }
+        loadingSlots = Set(slots)
         failedSlots = []
         defer {
             if request == token { request = nil; isLoading = false; loadingSlots = [] }
         }
-        let slots = availableSlots()
         let server = (try? await fetchHome(force)) ?? [:]
         guard !Task.isCancelled, request == token, binding == MusicProviderContext.shared.authenticationKey else { return }
         // Make server modules visible before any slower fallback completes.
