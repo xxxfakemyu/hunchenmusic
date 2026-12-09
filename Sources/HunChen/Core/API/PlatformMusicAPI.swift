@@ -195,7 +195,7 @@ final class PlatformMusicAPI {
     }
 
     func song(_ id: Int) throws -> ProviderSong {
-        guard let song = catalog.songs[id], source(song.source) == provider else { throw MusicProviderError.missingTrack }
+        guard let song = catalog.songs[id] else { throw MusicProviderError.missingTrack }
         return song
     }
     func tracks(_ songs: [ProviderSong]) throws -> [Track] { try songs.map(register) }
@@ -313,10 +313,12 @@ final class PlatformMusicAPI {
         let ticket = MusicProviderContext.shared.ticket
         await prepareCatalog()
         try MusicProviderContext.shared.check(ticket)
-        guard var item = catalog.playlists[id], source(item.source) == provider else { throw MusicProviderError.missingTrack }
+        guard var item = catalog.playlists[id] else { throw MusicProviderError.missingTrack }
+        // 歌单自己属于哪个平台，就用哪个平台加载：推荐页会把别家的歌单混进来。
+        let owner = source(item.source)
         // Recover collections completed by the server even if an older client
         // reported a failure afterwards. Public and account list IDs differ.
-        if provider == .kugou, !catalog.charts.contains(id),
+        if owner == .kugou, !catalog.charts.contains(id),
            item.ownerID != KugouMusicAuth.shared.userId,
            catalog.playlists.values.contains(where: { $0.source == .kugou && $0.isSubscribed == true && $0.ownerID == KugouMusicAuth.shared.userId }),
            let resolved = try? await KugouMusicAPI.shared.collectionSource(item) {
@@ -330,7 +332,7 @@ final class PlatformMusicAPI {
             songs = try await QQMusicAPI.shared.radioSongs(id: item.id)
         } else if isQishuiChart(id) {
             songs = try await QishuiMusicAPI.shared.chartEntries(id: item.id).map(\.song)
-        } else if provider == .qishui {
+        } else if owner == .qishui {
             guard let reference = item.qishui else { throw MusicProviderError.missingTrack }
             if let radio = reference.radio {
                 let api = QishuiMusicAPI.shared
@@ -349,19 +351,19 @@ final class PlatformMusicAPI {
                 item.isSubscribed = AccountStore.shared.subscribedPlaylists.contains { $0.id == id }
             }
         } else if catalog.charts.contains(id) {
-            songs = try await (provider == .qq ? QQMusicAPI.shared.topListSongs(topid: item.id, limit: 100) : KugouMusicAPI.shared.rankSongs(rankID: item.id))
+            songs = try await (owner == .qq ? QQMusicAPI.shared.topListSongs(topid: item.id, limit: 100) : KugouMusicAPI.shared.rankSongs(rankID: item.id))
         } else {
-            songs = try await (provider == .qq ? QQMusicAPI.shared.playlistSongs(listID: item.id,
+            songs = try await (owner == .qq ? QQMusicAPI.shared.playlistSongs(listID: item.id,
                 ownedDirectoryID: item.ownerID == QQMusicAuth.shared.uin ? item.qqDirectoryID : nil) : KugouMusicAPI.shared.playlistSongs(playlist: item))
         }
-        if provider == .qq, QQMusicAuth.shared.isLoggedIn, !catalog.charts.contains(id), item.isQQRadio != true, item.id > 0, item.isOwned != true,
+        if owner == .qq, QQMusicAuth.shared.isLoggedIn, !catalog.charts.contains(id), item.isQQRadio != true, item.id > 0, item.isOwned != true,
            let subscribed = try? await QQMusicAPI.shared.playlistSubscribed(id: item.id) {
             item.isSubscribed = subscribed
         }
         try MusicProviderContext.shared.check(ticket)
         let mapped = try tracks(songs)
-        let liked = provider == .qishui ? isFavoritesPlaylist(item) : item.id == QQMusicAPI.qqLikedPlaylistID
-        let owned = provider == .qishui
+        let liked = owner == .qishui ? isFavoritesPlaylist(item) : item.id == QQMusicAPI.qqLikedPlaylistID
+        let owned = owner == .qishui
             ? QishuiMusicAPI.shared.isLoggedIn && (liked || item.ownerID == QishuiMusicAPI.shared.userID)
             : item.id == QQMusicAPI.qqLikedPlaylistID
         var detail = PlaylistDetail(summary: try playlist(item, owned: owned, liked: liked, chart: isQishuiChart(id)))
@@ -782,9 +784,12 @@ final class PlatformMusicAPI {
         let quality = ProviderAudioQuality(rawValue: level) ?? .hires
         for id in ids {
             let item = try song(id)
+            // 一条搜索结果里可能混着几个平台的歌：按这首歌自己的平台取，
+            // 而不是按用户当前选中的音源。
+            let owner = source(item.source)
             let url: String?
             var actualLevel: String?
-            if provider == .qishui {
+            if owner == .qishui {
                 guard let trackID = item.qishui?.trackID else { throw MusicProviderError.missingTrack }
                 let resource = try await QishuiMusicAPI.shared.playback(trackID: trackID, quality: AudioQuality(rawValue: level))
                 try MusicProviderContext.shared.check(ticket)
@@ -793,7 +798,7 @@ final class PlatformMusicAPI {
                     "br": resource.bitrate ?? 0, "size": resource.size, "type": resource.format, "level": resource.level.rawValue
                 ]))
                 continue
-            } else if provider == .qq {
+            } else if owner == .qq {
                 guard let mid = item.qqMid else { throw MusicProviderError.missingTrack }
                 let resolved = try await QQMusicAPI.shared.songURLResult(songmid: mid, mediaMid: item.qqMediaMid, quality: quality)
                 url = resolved?.url

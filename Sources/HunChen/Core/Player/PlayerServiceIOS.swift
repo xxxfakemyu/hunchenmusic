@@ -420,11 +420,8 @@ final class PlayerService: ObservableObject {
     func play(tracks: [Track], source: PlaySource, startAt track: Track? = nil,
               context: PlayContext? = nil) {
         guard !tracks.isEmpty else { return }
-        let provider = MusicProviderContext.shared.current
-        guard tracks.allSatisfy({ MusicProvider.matchesCurrent(source: $0.platformSong?.source) }) else {
-            ToastCenter.shared.show("请先切换到歌曲所属的音乐平台")
-            return
-        }
+        // 一条队列里可能混着几个平台的歌，每首歌按自己的平台取音频，不再要求先切音源。
+        _ = MusicProviderContext.shared.current
         tracks.forEach { PlatformMusicAPI.shared.restore($0) }
         if let context { recordRecent(context) }
         isFMMode = false
@@ -1107,10 +1104,7 @@ final class PlayerService: ObservableObject {
 
     private func startPlaying(_ track: Track,
                               localLease: OfflinePlaybackLease? = nil, resumeAt: TimeInterval = 0) {
-        guard MusicProvider.matchesCurrent(source: track.platformSong?.source) else {
-            ToastCenter.shared.show("请先切换到歌曲所属的音乐平台")
-            return
-        }
+        // 跨平台点播：这首歌来自哪个平台，播放链路就按哪个平台解析，不要求用户先切音源。
         fmLoadID = nil
         cancelQishuiFeedLoad()
         qishuiFeedDrained = false

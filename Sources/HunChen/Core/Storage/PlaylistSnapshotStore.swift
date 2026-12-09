@@ -67,6 +67,8 @@ actor PlaylistSnapshotStore {
     func beginRefresh(id: Int, scope: String, background: Bool) -> UUID? {
         let url = file(id: id, scope: scope)
         if background, foregroundRefreshes[url]?.isEmpty == false { return nil }
+        // 两个后台预取撞在同一份歌单上只会白拉一遍，后来者直接放弃。
+        if background, refreshes[url] != nil { return nil }
         let token = UUID()
         if !background { foregroundRefreshes[url, default: []].insert(token) }
         refreshes[url] = (token, background)

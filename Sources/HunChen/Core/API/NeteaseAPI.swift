@@ -337,7 +337,8 @@ enum NeteaseAPI {
     }
 
     static func playlistDetail(id: Int) async throws -> PlaylistDetailResponse {
-        if MusicProviderContext.shared.current != .netease { return try await PlatformMusicAPI.shared.playlistDetail(id: id) }
+        // 负数 id 是其他平台注册过的歌单：不看你当前停在哪个音源，直接按它自己的平台加载。
+        if id < 0 || MusicProviderContext.shared.current != .netease { return try await PlatformMusicAPI.shared.playlistDetail(id: id) }
         try MusicProviderContext.shared.requireNetease()
         guard id > 0 else { throw MusicProviderError.missingTrack }
         return try await eapi(PlaylistDetailResponse.self, "/v6/playlist/detail",
@@ -346,7 +347,7 @@ enum NeteaseAPI {
 
     /// Fetch only the first ten chart entries while preserving chart order.
     static func toplistPreviewTracks(id: Int) async throws -> (tracks: [Track], previousRanks: [Int: Int], growthRatios: [Int: Double]) {
-        if MusicProviderContext.shared.current != .netease { return try await PlatformMusicAPI.shared.toplistPreviewTracks(id: id) }
+        if id < 0 || MusicProviderContext.shared.current != .netease { return try await PlatformMusicAPI.shared.toplistPreviewTracks(id: id) }
         try MusicProviderContext.shared.requireNetease()
         guard id > 0 else { throw MusicProviderError.missingTrack }
         let response = try await eapi(PlaylistDetailResponse.self, "/v6/playlist/detail",
@@ -539,7 +540,18 @@ enum NeteaseAPI {
     }
 
     static func songDetails(ids: [Int]) async throws -> SongDetailResponse {
-        if MusicProviderContext.shared.current != .netease { return .init(songs: try await MainActor.run { try ids.map { try PlatformMusicAPI.shared.register(PlatformMusicAPI.shared.song($0)) } }, privileges: nil) }
+        let foreign = ids.filter { $0 < 0 }
+        let local = ids.filter { $0 >= 0 }
+        if !foreign.isEmpty || MusicProviderContext.shared.current != .netease {
+            // 混合列表：别的平台的 id 直接还原，剩下的继续交给网易。
+            let mapped = try await MainActor.run { try foreign.map { try PlatformMusicAPI.shared.register(PlatformMusicAPI.shared.song($0)) } }
+            if local.isEmpty || MusicProviderContext.shared.current != .netease {
+                return .init(songs: mapped, privileges: nil)
+            }
+            let response = try await songDetails(ids: local)
+            let byID = Dictionary((mapped + response.songs).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            return .init(songs: ids.compactMap { byID[$0] }, privileges: response.privileges)
+        }
         try MusicProviderContext.shared.requireNetease()
         guard !ids.isEmpty else { return SongDetailResponse(songs: [], privileges: []) }
         let c = "[" + ids.map { "{\"id\":\($0)}" }.joined(separator: ",") + "]"
@@ -760,8 +772,7 @@ enum NeteaseAPI {
                                  using client: NeteaseClient = .shared) async throws -> SongURLData? {
         let context = MusicProviderContext.shared
         let ticket = context.ticket
-        if context.current != .netease { return try await PlatformMusicAPI.shared.songURLs(ids: [id], level: quality.rawValue).first }
-        guard id > 0 else { throw MusicProviderError.missingTrack }
+        if id < 0 || context.current != .netease { return try await PlatformMusicAPI.shared.songURLs(ids: [id], level: quality.rawValue).first }
         let authentication = client.authenticationFingerprint
         let ranks = AudioQuality.allCases
         let basic: [AudioQuality] = [.hires, .lossless, .exhigh, .higher, .standard]
@@ -813,6 +824,15 @@ enum NeteaseAPI {
         let context = MusicProviderContext.shared
         let ticket = context.ticket
         if context.current != .netease { return try await PlatformMusicAPI.shared.songURLs(ids: ids, level: level) }
+        let foreign = ids.filter { $0 < 0 }
+        if !foreign.isEmpty {
+            // 搜索结果里混进来的别家歌曲：按它们自己的平台取，网易的歌照旧走这边。
+            var merged: [SongURLData] = []
+            if !foreign.isEmpty { merged += try await PlatformMusicAPI.shared.songURLs(ids: foreign, level: level) }
+            let local = ids.filter { $0 >= 0 }
+            if !local.isEmpty { merged += (try? await songURL(ids: local, level: level, using: client)) ?? [] }
+            return ids.compactMap { id in merged.first { $0.id == id } }
+        }
         let idString = "[" + ids.map(String.init).joined(separator: ",") + "]"
         var payload: [String: Any] = ["ids": idString, "level": level, "encodeType": "flac"]
         if level == "sky" { payload["immerseType"] = "c51" }

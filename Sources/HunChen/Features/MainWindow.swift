@@ -205,6 +205,8 @@ struct MainWindow: View {
             await DownloadManager.shared.start()
             if HunChenPaths.isOfflineUITest { selection = .downloaded }
             await account.bootstrap()
+            // 启动即按本地歌单快照把「我的」歌单整体预取一遍，点开无等待。
+            LibraryPrewarm.shared.start()
         }
         .onChange(of: account.sessionRevision) { _ in
             path = []
