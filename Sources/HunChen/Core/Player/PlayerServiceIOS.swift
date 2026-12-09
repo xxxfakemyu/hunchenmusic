@@ -1008,7 +1008,16 @@ final class PlayerService: ObservableObject {
 
     // MARK: - Advancing
 
+    private var lastUserAdvanceAt: TimeInterval = 0
+
     private func advanceToNext(userInitiated: Bool) {
+        // 灵动岛/锁屏的下一首会被连点。两次切歌贴太近时，前一首的解析还
+        // 没落地就被另一条覆盖，容易卡在准备阶段；这里做一个短防抖。
+        if userInitiated {
+            let now = Date().timeIntervalSinceReferenceDate
+            guard now - lastUserAdvanceAt > 0.4 else { return }
+            lastUserAdvanceAt = now
+        }
         if pendingQishuiScene != nil { cancelQishuiFeedLoad() }
         let step = PlaybackAdvancePlan.next(
             queueCount: activeQueue.count, currentIndex: currentIndex,
@@ -1159,8 +1168,26 @@ final class PlayerService: ObservableObject {
             await resolveAndLoad(track, generation: generation, localLease: localLease, resumeAt: resumeAt)
         }
         trackResolution = (generation, resolution)
+        scheduleResolveWatchdog(track, generation: generation)
         Task {
             await loadLyrics(for: track, generation: generation)
+        }
+    }
+
+    /// 解析这条路如果一直没结果（直链坏了、所有源都失败），就停在“准备中”，
+    /// 灵动岛会一直显示在播但没声音。这里兜底收尾，让状态和提示都落地。
+    private func scheduleResolveWatchdog(_ track: Track, generation: Int) {
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 14_000_000_000)
+            guard let self,
+                  generation == self.resolveGeneration,
+                  self.currentTrack?.id == track.id,
+                  !self.engine.hasCurrentItem else { return }
+            self.isBuffering = false
+            self.isPlaying = false
+            AudioSpectrum.shared.reset()
+            NowPlayingManager.shared.updateElapsed(self.progress, rate: 0)
+            ToastCenter.shared.show("这首暂时取不到音频，已停下；再点一次会重新找源")
         }
     }
 
@@ -1373,7 +1400,7 @@ final class PlayerService: ObservableObject {
         guard networkState.connected, track.platformSong?.source != .qishui else { return nil }
         guard !bridgeScannedTracks.contains(track.id) else { return nil }
         bridgeScannedTracks.insert(track.id)
-        let options = await QualityBridge.shared.options(for: track, own: [], budget: 4)
+        let options = await QualityBridge.shared.options(for: track, own: [], budget: 3)
         guard generation == resolveGeneration,
               let best = options.first,
               let source = best.sourceID,
