@@ -60,8 +60,10 @@ final class LibraryPrewarm {
         do {
             let response = try await PlatformMusicAPI.shared.playlistDetail(id: playlist.id)
             try Task.checkCancellation()
+            let privileges = Dictionary((response.privileges ?? []).map { ($0.id, $0) },
+                                        uniquingKeysWith: { first, _ in first })
             try await PlaylistSnapshotStore.shared.save(
-                .init(detail: response.playlist, privileges: response.privileges ?? [:]),
+                .init(detail: response.playlist, privileges: privileges),
                 scope: scope, token: token
             )
         } catch {
