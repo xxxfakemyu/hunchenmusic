@@ -95,16 +95,8 @@ final class PlayerService: ObservableObject {
             lyricsTimingSteps = currentTrack.map {
                 UserDefaults.standard.integer(forKey: "lyrics.timing.\($0.id)")
             } ?? 0
-            if let track = currentTrack, SettingsManager.shared.qualityBridgeMode == .best {
-                Task { [weak self] in
-                    try? await Task.sleep(nanoseconds: 3_500_000_000)
-                    await self?.autoBridgeToBest(track)
-                }
-            }
         }
     }
-    /// 一首歌只自动跳源一次，避免在两个源之间来回横跳。
-    private var bridgedTrackID: Int?
     /// Positive values display lyrics earlier; integer tenths avoid rounding drift.
     @Published private(set) var lyricsTimingSteps = 0 {
         didSet {
@@ -1239,6 +1231,23 @@ final class PlayerService: ObservableObject {
             return
         }
 
+        // 音质互通「全平台最高」：先把各源的档位问一圈，直接用最高的那档起播。
+        if SettingsManager.shared.qualityBridgeMode == .best,
+           let bridged = await preResolveBridged(track, generation: generation) {
+            guard generation == resolveGeneration else { return }
+            currentUnblockSourceID = bridged.id
+            unblockSource = bridged.displayName
+            externalQualityTitle = bridged.title
+            externalBitrate = bridged.bitrate
+            reportingBitrate = bridged.bitrate.map { $0 / 1000 }
+            servedQishuiQualityOption = nil
+            servedQuality = bridged.quality?.rawValue
+            isTrial = false
+            _ = await loadResolvedURL(track, url: bridged.url, durationMS: nil,
+                                      generation: generation, resumeAt: resumeAt)
+            return
+        }
+
         var data: SongURLData?
         var qishuiRefusal: Error?
         do {
@@ -1345,20 +1354,20 @@ final class PlayerService: ObservableObject {
                                   generation: generation, resumeAt: position)
     }
 
-    /// 全平台最高：起播后问一圈别的源，只有实测档位更高才换过去。
-    private func autoBridgeToBest(_ track: Track) async {
-        guard SettingsManager.shared.qualityBridgeMode == .best,
-              currentTrack?.id == track.id,
-              bridgedTrackID != track.id,
-              engine.hasCurrentItem, !isBuffering, !isSwitchingAudioQuality else { return }
-        bridgedTrackID = track.id
-        let served = servedQuality.flatMap(AudioQuality.init(rawValue:))
-        let options = await QualityBridge.shared.options(for: track, own: [])
-        guard currentTrack?.id == track.id,
+    /// 全平台最高：起播前就问一圈别的源，只有实测到无损以上才换源头播；
+    /// 问不到就按原平台正常播，不会先播一遍再跳（那会在中途顿一下）。
+    private func preResolveBridged(_ track: Track, generation: Int) async -> ResolvedAudioSource? {
+        guard networkState.connected, track.platformSong?.source != .qishui else { return nil }
+        let options = await QualityBridge.shared.options(for: track, own: [], budget: 6)
+        guard generation == resolveGeneration,
               let best = options.first,
               let source = best.sourceID,
-              QualityBridge.rank(best.quality) > QualityBridge.rank(served ?? .standard) else { return }
-        await switchToBridgeSource(source, quality: best.quality)
+              QualityBridge.rank(best.quality) >= QualityBridge.rank(.lossless) else { return nil }
+        let excluding = Set(AudioSourceID.allCases).subtracting([source])
+        let resolution = await UnblockResolver.resolve(track, quality: best.quality,
+                                                       excluding: excluding, totalTimeout: 10)
+        guard generation == resolveGeneration, let resolved = resolution.source else { return nil }
+        return resolved
     }
 
     private func resolveAndLoadUnblocked(

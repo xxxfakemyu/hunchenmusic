@@ -142,7 +142,10 @@ struct NowPlayingQualityControl: View {
             Toggle(label(option), isOn: Binding(
                 get: {
                     if let source = option.sourceID {
-                        return player.currentUnblockSourceID == source && currentQuality == option.quality
+                        // 「总是最高」打开时只让底下那个开关显示勾，避免两个勾。
+                        return !settings.alwaysHighestAudioQuality
+                            && player.currentUnblockSourceID == source
+                            && currentQuality == option.quality
                     }
                     return !settings.alwaysHighestAudioQuality && settings.audioQuality == option.quality
                 },
