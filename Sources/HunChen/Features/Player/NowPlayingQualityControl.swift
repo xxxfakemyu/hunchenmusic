@@ -7,6 +7,8 @@ struct NowPlayingQualityControl: View {
     @ObservedObject private var settings = SettingsManager.shared
     @State private var qualities: [AudioQualityOption] = []
     @State private var externalQualities: [AudioQualityOption] = []
+    /// 跨平台汇总出来的档位，带来源；开启互通时优先用它。
+    @State private var bridgeQualities: [AudioQualityOption] = []
     @State private var loading = false
     @State private var failed = false
 
@@ -61,7 +63,15 @@ struct NowPlayingQualityControl: View {
         return AudioQualityOption.unified(options)
     }
 
+    private var bridgeEnabled: Bool { settings.qualityBridgeMode != .off }
+
+    private func label(_ option: AudioQualityOption) -> String {
+        guard let source = option.sourceName else { return option.title }
+        return "\(option.title) · \(source)"
+    }
+
     private var options: [AudioQualityOption] {
+        if bridgeEnabled, !bridgeQualities.isEmpty { return bridgeQualities }
         if playsExternalSource { return externalOptions }
         if account.provider == .qishui {
             var options = qualities
@@ -129,11 +139,20 @@ struct NowPlayingQualityControl: View {
     @ViewBuilder
     private var qualityOptions: some View {
         ForEach(options) { option in
-            Toggle(option.title, isOn: Binding(
-                get: { !settings.alwaysHighestAudioQuality && settings.audioQuality == option.quality },
+            Toggle(label(option), isOn: Binding(
+                get: {
+                    if let source = option.sourceID {
+                        return player.currentUnblockSourceID == source && currentQuality == option.quality
+                    }
+                    return !settings.alwaysHighestAudioQuality && settings.audioQuality == option.quality
+                },
                 set: { selected in
                     guard selected else { return }
-                    Task { await player.switchAudioQuality(to: option.quality, alwaysHighest: false) }
+                    if let source = option.sourceID {
+                        Task { await player.switchToBridgeSource(source, quality: option.quality) }
+                    } else {
+                        Task { await player.switchAudioQuality(to: option.quality, alwaysHighest: false) }
+                    }
                 }
             ))
         }
@@ -168,6 +187,7 @@ struct NowPlayingQualityControl: View {
         }
         let scope = account.offlineScope
         qualities = []
+        bridgeQualities = []
         loading = true
         failed = false
         do {
@@ -180,6 +200,12 @@ struct NowPlayingQualityControl: View {
             loading = false
             failed = true
         }
+        guard bridgeEnabled else { return }
+        loading = true
+        let bridged = await QualityBridge.shared.options(for: track, own: qualities)
+        guard !Task.isCancelled, player.currentTrack?.id == id, account.offlineScope == scope else { return }
+        bridgeQualities = bridged
+        loading = false
     }
 }
 /// Three flowing strokes identify lossless/high-resolution audio without a

@@ -631,7 +631,12 @@ extension AlbumSummary {
 struct AudioQualityOption: Identifiable, Equatable {
     let quality: AudioQuality
     let title: String
-    var id: String { quality.rawValue }
+    /// 跨平台音质互通时，这一档是从哪个音源找到的（自家平台为 nil）。
+    var sourceID: AudioSourceID? = nil
+    var sourceName: String? = nil
+    /// 实测码率，单位为 bit/s。
+    var bitrate: Int? = nil
+    var id: String { quality.rawValue + (sourceID?.rawValue ?? "") }
 
     static func qishuiLocal(url: URL, level: String?, duration: TimeInterval) -> Self? {
         guard let level, let quality = AudioQuality(rawValue: level),

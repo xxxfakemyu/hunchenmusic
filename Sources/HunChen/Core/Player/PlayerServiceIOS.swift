@@ -95,8 +95,16 @@ final class PlayerService: ObservableObject {
             lyricsTimingSteps = currentTrack.map {
                 UserDefaults.standard.integer(forKey: "lyrics.timing.\($0.id)")
             } ?? 0
+            if let track = currentTrack, SettingsManager.shared.qualityBridgeMode == .best {
+                Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 3_500_000_000)
+                    await self?.autoBridgeToBest(track)
+                }
+            }
         }
     }
+    /// 一首歌只自动跳源一次，避免在两个源之间来回横跳。
+    private var bridgedTrackID: Int?
     /// Positive values display lyrics earlier; integer tenths avoid rounding drift.
     @Published private(set) var lyricsTimingSteps = 0 {
         didSet {
@@ -1300,6 +1308,57 @@ final class PlayerService: ObservableObject {
             ToastCenter.shared.show(String(localized: "VIP 歌曲，当前为试听片段"))
         }
         _ = await loadResolvedURL(track, url: url, durationMS: data?.time, generation: generation, resumeAt: resumeAt)
+    }
+
+    /// 从指定的源播指定的档位：只在那个源里解析，拿不到就保持原来的流。
+    func switchToBridgeSource(_ sourceID: AudioSourceID, quality: AudioQuality) async {
+        guard !isSwitchingAudioQuality else { return }
+        guard let track = currentTrack else { return }
+        guard networkState.connected else {
+            ToastCenter.shared.show("联网后才能切到这个音源")
+            return
+        }
+        let generation = resolveGeneration
+        let scope = offlineAccountScope
+        isSwitchingAudioQuality = true
+        defer { isSwitchingAudioQuality = false }
+        let excluding = Set(AudioSourceID.allCases).subtracting([sourceID])
+        let resolution = await UnblockResolver.resolve(
+            track, quality: quality, excluding: excluding)
+        guard !Task.isCancelled, generation == resolveGeneration,
+              currentTrack?.id == track.id, scope == offlineAccountScope else { return }
+        guard let resolved = resolution.source else {
+            ToastCenter.shared.show("\(sourceID.displayName) 现在给不了这个音质")
+            return
+        }
+        let position = livePlaybackTime
+        currentUnblockSourceID = resolved.id
+        unblockSource = resolved.displayName
+        externalQualityTitle = resolved.title
+        externalBitrate = resolved.bitrate
+        reportingBitrate = resolved.bitrate.map { $0 / 1000 }
+        servedQishuiQualityOption = nil
+        servedQuality = resolved.quality?.rawValue
+        isTrial = false
+        ToastCenter.shared.show("已切到\(resolved.displayName)")
+        _ = await loadResolvedURL(track, url: resolved.url, durationMS: nil,
+                                  generation: generation, resumeAt: position)
+    }
+
+    /// 全平台最高：起播后问一圈别的源，只有实测档位更高才换过去。
+    private func autoBridgeToBest(_ track: Track) async {
+        guard SettingsManager.shared.qualityBridgeMode == .best,
+              currentTrack?.id == track.id,
+              bridgedTrackID != track.id,
+              engine.hasCurrentItem, !isBuffering, !isSwitchingAudioQuality else { return }
+        bridgedTrackID = track.id
+        let served = servedQuality.flatMap(AudioQuality.init(rawValue:))
+        let options = await QualityBridge.shared.options(for: track, own: [])
+        guard currentTrack?.id == track.id,
+              let best = options.first,
+              let source = best.sourceID,
+              QualityBridge.rank(best.quality) > QualityBridge.rank(served ?? .standard) else { return }
+        await switchToBridgeSource(source, quality: best.quality)
     }
 
     private func resolveAndLoadUnblocked(

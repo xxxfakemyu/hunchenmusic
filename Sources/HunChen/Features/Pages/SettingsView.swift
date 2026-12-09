@@ -116,6 +116,14 @@ struct SettingsView: View {
                 }
 
                 Section("音源") {
+                    Picker("音质互通", selection: $settings.qualityBridgeMode) {
+                        ForEach(SettingsManager.QualityBridgeMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    Text(settings.qualityBridgeMode.detail)
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
                     Toggle("低音质自动升源", isOn: $settings.autoUpgradeLowQuality)
                     Text("官方只给标准音质时，用别的源换一首更高的；找不到就保留原流。打开后这类歌起播会多等几秒。")
                         .font(Theme.Typography.caption)

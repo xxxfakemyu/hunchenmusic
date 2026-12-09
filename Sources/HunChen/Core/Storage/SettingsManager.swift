@@ -90,6 +90,7 @@ final class SettingsManager: ObservableObject {
         static let highestQuality = "settings.alwaysHighestAudioQuality"
         static let unblockDisabled = "settings.unblockDisabledSources"
         static let autoUpgradeQuality = "settings.autoUpgradeLowQuality"
+        static let qualityBridge = "settings.qualityBridgeMode"
         static let appearance = "settings.appearance"
         static let showTranslation = "settings.showLyricsTranslation"
         static let showRomaji = "settings.showLyricsRomaji"  // migrated to `annotation`
@@ -141,6 +142,32 @@ final class SettingsManager: ObservableObject {
     /// 官方只给标准音质时，是否去别的源找更高的档位（起播可能慢一点）。
     @Published var autoUpgradeLowQuality: Bool {
         didSet { UserDefaults.standard.set(autoUpgradeLowQuality, forKey: Keys.autoUpgradeQuality) }
+    }
+
+    /// 跨平台音质互通：填一首歌的音质面板时，把别的源能给的档位也列出来。
+    enum QualityBridgeMode: String, CaseIterable, Identifiable {
+        case off
+        case best
+        case sameTier
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .off: return "关闭"
+            case .best: return "全平台最高（自动）"
+            case .sameTier: return "同档位换源"
+            }
+        }
+        var detail: String {
+            switch self {
+            case .off: return "只用歌曲自己的平台和换源兜底，不去别家找更高音质。"
+            case .best: return "每首歌起播后问一圈别的源，实测码率更高的就换过去，起播会多等几秒。"
+            case .sameTier: return "不追求更高，只在你选的档位里找能给的那个源。"
+            }
+        }
+    }
+
+    @Published var qualityBridgeMode: QualityBridgeMode {
+        didSet { UserDefaults.standard.set(qualityBridgeMode.rawValue, forKey: Keys.qualityBridge) }
     }
 
     func isUnblockSourceEnabled(_ id: String) -> Bool { !unblockDisabledSources.contains(id) }
@@ -357,6 +384,7 @@ final class SettingsManager: ObservableObject {
         unblockDisabledSources = Set((defaults.string(forKey: Keys.unblockDisabled) ?? "")
             .split(separator: ",").map(String.init).filter { !$0.isEmpty })
         autoUpgradeLowQuality = defaults.object(forKey: Keys.autoUpgradeQuality) as? Bool ?? true
+        qualityBridgeMode = defaults.string(forKey: Keys.qualityBridge).flatMap(QualityBridgeMode.init) ?? .best
         enableAudioCache = defaults.object(forKey: Keys.enableAudioCache) as? Bool ?? true
         // A size somebody chose stays chosen; the untouched default becomes automatic.
         audioCacheAutomatic = defaults.object(forKey: Keys.audioCacheAutomatic) as? Bool
