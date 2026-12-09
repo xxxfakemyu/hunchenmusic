@@ -51,7 +51,7 @@ struct ParsePoolSource: UnblockSource {
 
     func resolve(_ query: UnblockQuery, quality: AudioQuality) async throws -> UnblockStream? {
         for platform in Self.platformOrder(query.origin) {
-            guard let songID = try? await Self.songID(platform, query: query), let songID else { continue }
+            guard let songID = try? await Self.songID(platform, query: query) else { continue }
             let endpoints = Self.endpoints.filter { $0.platform == platform }
             guard !endpoints.isEmpty else { continue }
             if let stream = await Self.firstPlayable(endpoints, songID: songID, query: query) {
@@ -355,7 +355,7 @@ actor KuwoSongLookup {
         }
         let scored = candidates.compactMap { candidate -> (Int, Double)? in
             guard let score = AudioSourceTrackMatcher.score(query, candidate) else { return nil }
-            return (candidate.payload, score)
+            return (candidate.payload, Double(score))
         }
         return scored.max { $0.1 < $1.1 }?.0
     }
