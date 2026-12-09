@@ -58,7 +58,7 @@ final class QualityBridge {
                 best[option.quality] = option
             }
         }
-        return best.values.sorted { rank($0.quality) > rank($1.quality) }
+        return best.values.sorted { Self.rank($0.quality) > Self.rank($1.quality) }
     }
 
     static func rank(_ quality: AudioQuality) -> Int {
