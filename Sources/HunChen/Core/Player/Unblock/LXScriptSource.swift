@@ -326,7 +326,9 @@ final class LXScriptEngine {
         let data = Data(text.utf8)
         var digest = [UInt8](repeating: 0, count: Int(CC_MD5_DIGEST_LENGTH))
         _ = digest.withUnsafeMutableBytes { buffer in
-            CC_MD5(data, CC_LONG(data.count), buffer.baseAddress?.assumingMemoryBound(to: UInt8.self))
+            data.withUnsafeBytes { raw in
+                CC_MD5(raw.baseAddress, CC_LONG(data.count), buffer.baseAddress?.assumingMemoryBound(to: UInt8.self))
+            }
         }
         return digest.map { String(format: "%02x", $0) }.joined()
     }
@@ -405,7 +407,7 @@ extension Data {
         var index = 0
         var bytes: [UInt8] = []
         while index < digits.count {
-            let pair = String(digits[index..<min(index + 2, digits.count)])
+            let pair = String(digits[index..<Swift.min(index + 2, digits.count)])
             if let value = UInt8(pair, radix: 16) { bytes.append(value) }
             index += 2
         }
