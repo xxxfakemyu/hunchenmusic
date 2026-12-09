@@ -131,6 +131,10 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section("酷狗概念版") {
+                    KugouConceptCheckInRows()
+                }
+
                 Section("本地音乐") {
                     Button {
                         showsLocalAudio = true
@@ -370,5 +374,27 @@ private struct FontPickerRows: View {
         if let failure {
             Text(failure).font(Theme.Typography.caption).foregroundStyle(.red)
         }
+    }
+}
+
+/// 每日签到：开关、立即签到、上一次的结果。
+private struct KugouConceptCheckInRows: View {
+    @ObservedObject private var checkIn = KugouConceptCheckIn.shared
+
+    var body: some View {
+        Toggle("打开 App 自动签到", isOn: Binding(
+            get: { checkIn.enabled },
+            set: { checkIn.enabled = $0 }
+        ))
+        Button {
+            Task { await checkIn.checkInNow() }
+        } label: {
+            Label(checkIn.isRunning ? "正在签到…" : "立即签到领 1 天概念版 VIP",
+                  systemImage: "checkmark.seal")
+        }
+        .disabled(checkIn.isRunning)
+        Text(checkIn.message)
+            .font(Theme.Typography.caption)
+            .foregroundStyle(.secondary)
     }
 }

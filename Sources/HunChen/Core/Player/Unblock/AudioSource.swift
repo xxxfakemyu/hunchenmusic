@@ -6,6 +6,8 @@ import Foundation
 enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
     case pyncmd
     case lxMusic = "lxmusic"
+    /// Every musicdl parsing backend in one pool.
+    case parsePool = "parsePool"
     case netease
     case qq
     case kugou
@@ -22,7 +24,7 @@ enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
 
     var platform: MusicProvider? {
         switch self {
-        case .pyncmd, .lxMusic: return nil
+        case .pyncmd, .lxMusic, .parsePool: return nil
         case .netease: return .netease
         case .qq: return .qq
         case .kugou: return .kugou
@@ -34,6 +36,7 @@ enum AudioSourceID: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .pyncmd: return "pyncmd"
         case .lxMusic: return "洛雪音源"
+        case .parsePool: return "解析池"
         default: return platform?.name ?? rawValue
         }
     }

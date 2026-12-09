@@ -141,6 +141,24 @@ final class KugouMusicAPI {
         }
     }
 
+    /// A signed gateway call made on behalf of a specific saved account, so the
+    /// concept-edition check-in never touches the active playback login.
+    func signedGateway(_ path: String, credentials: [String: String]) async throws -> [String: Any] {
+        let mid = credentials["KUGOU_API_MID"] ?? credentials["mid"] ?? "-"
+        let dfid = credentials["dfid"] ?? credentials["DFID"] ?? "-"
+        let uid = credentials["userid"] ?? credentials["user_id"] ?? ""
+        let token = credentials["token"] ?? ""
+        var params: [String: String] = ["appid": appid, "clientver": clientver,
+                                        "clienttime": "\(Int(Date().timeIntervalSince1970))",
+                                        "mid": mid, "dfid": dfid, "uuid": "-"]
+        if !uid.isEmpty { params["userid"] = uid }
+        if !token.isEmpty { params["token"] = token }
+        params["signature"] = androidSignature(params: params, data: "")
+        let result = try await request(path, baseURL: gateway, method: "GET", params: params, body: nil,
+                                       headers: ["User-Agent": androidUA, "mid": mid, "dfid": dfid])
+        return result.json
+    }
+
     func membershipStatus(credentials: [String: String]) async throws -> MusicMembership {
         let mid = credentials["KUGOU_API_MID"] ?? credentials["mid"] ?? "-"
         let dfid = credentials["dfid"] ?? credentials["DFID"] ?? "-"
