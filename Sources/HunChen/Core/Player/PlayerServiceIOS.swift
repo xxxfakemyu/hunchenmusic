@@ -1161,9 +1161,11 @@ final class PlayerService: ObservableObject {
         persistState()
 
         trackResolution?.task.cancel()
+        beginResolveBackgroundTask()
         let resolution = Task {
             defer {
                 if trackResolution?.generation == generation { trackResolution = nil }
+                endResolveBackgroundTask()
             }
             await resolveAndLoad(track, generation: generation, localLease: localLease, resumeAt: resumeAt)
         }
@@ -1174,15 +1176,36 @@ final class PlayerService: ObservableObject {
         }
     }
 
+    private var resolveBackgroundTaskID: UIBackgroundTaskIdentifier = .invalid
+
+    /// 从灵动岛/锁屏切歌时 App 在后台，音频空窗会让系统把进程挂起，
+    /// 解析就断在半路。这里借一段后台时间把这一首解析完。
+    private func beginResolveBackgroundTask() {
+        endResolveBackgroundTask()
+        let id = UIApplication.shared.beginBackgroundTask(withName: "hunchen.resolve") { [weak self] in
+            self?.endResolveBackgroundTask()
+        }
+        resolveBackgroundTaskID = id
+    }
+
+    private func endResolveBackgroundTask() {
+        guard resolveBackgroundTaskID != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(resolveBackgroundTaskID)
+        resolveBackgroundTaskID = .invalid
+    }
+
     /// 解析这条路如果一直没结果（直链坏了、所有源都失败），就停在“准备中”，
     /// 灵动岛会一直显示在播但没声音。这里兜底收尾，让状态和提示都落地。
     private func scheduleResolveWatchdog(_ track: Track, generation: Int) {
         Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 14_000_000_000)
+            try? await Task.sleep(nanoseconds: 20_000_000_000)
             guard let self,
                   generation == self.resolveGeneration,
                   self.currentTrack?.id == track.id,
-                  !self.engine.hasCurrentItem else { return }
+                  !self.engine.hasCurrentItem,
+                  // 解析还在跑就是正常等待，不能把 isPlaying 关掉——
+                  // 关掉了后面 load 的 autoplay 就是 false，歌装上也不响。
+                  self.trackResolution == nil else { return }
             self.isBuffering = false
             self.isPlaying = false
             AudioSpectrum.shared.reset()
