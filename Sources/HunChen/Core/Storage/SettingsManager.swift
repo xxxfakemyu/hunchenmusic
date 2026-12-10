@@ -380,7 +380,8 @@ final class SettingsManager: ObservableObject {
     private init() {
         let defaults = UserDefaults.standard
         audioQuality = defaults.string(forKey: Keys.quality).flatMap(AudioQuality.init) ?? .exhigh
-        alwaysHighestAudioQuality = defaults.bool(forKey: Keys.highestQuality)
+        // 起播前就按最高档解析（跨源也找最高），默认开；用户手动关过就尊重关。
+        alwaysHighestAudioQuality = defaults.object(forKey: Keys.highestQuality) as? Bool ?? true
         unblockDisabledSources = Set((defaults.string(forKey: Keys.unblockDisabled) ?? "")
             .split(separator: ",").map(String.init).filter { !$0.isEmpty })
         autoUpgradeLowQuality = defaults.object(forKey: Keys.autoUpgradeQuality) as? Bool ?? true

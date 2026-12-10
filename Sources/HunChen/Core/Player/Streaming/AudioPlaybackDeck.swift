@@ -11,6 +11,9 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     var onSeekCompleted: (() -> Void)?
     var onEnded: (() -> Void)?
     var onFailure: ((Error) -> Void)?
+    /// 引擎重试多次仍然起不来（会话被电话/别的 App 收走、硬件占用）。
+    /// 上层据此重新装配资源，而不是把用户扔在“界面在播、其实没声”的状态里。
+    var onPlaybackStalled: (() -> Void)?
 
     private(set) var state: AudioPlaybackState = .idle
     private(set) var itemIdentifier: Int?
@@ -25,6 +28,8 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     private var initialSeek: TimeInterval?
     private var isSeeking = false
     private var wantsPlayback = false
+    private var resumeAttempt = 0
+    private var resumeRetryWork: DispatchWorkItem?
     private var playbackRate: Float = 1
     private var outputVolume: Float = 1
     private var eqNode: AVAudioUnitEQ?
@@ -113,17 +118,47 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         #if os(iOS)
         zzTrace("deck.play playerState=\(String(describing: player?.state)) progress=\(String(describing: player?.progress))")
         #endif
-        if player?.state == .stopped { seek(to: 0) }
-        player?.resume()
-        // resume() can fail while the system audio session is unavailable.
+        resumeAttempt = 0
+        attemptPlayback()
+    }
+
+    /// 一次 resume 不等于起来了：系统会话被电话/别的 App 拿走时，`resume()`
+    /// 只是安静地失败、播放器停在 paused，而队列层已经以为在播。
+    /// 这里按 0.2/0.5/1/2 秒重试，都失败才通知上层重新装配。
+    private func attemptPlayback() {
+        resumeRetryWork?.cancel()
+        resumeRetryWork = nil
+        guard wantsPlayback, let player else { return }
+        if state == .playing { resumeAttempt = 0; return }
+        #if os(iOS)
+        // 被打断之后系统可能已经把会话收回去了，先把会话要回来再起引擎。
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
+        if player.state == .stopped { seek(to: 0) }
+        player.resume()
         // Only report playing once the underlying player accepted the resume.
-        if isReady, let player, player.state != .paused { transition(to: .playing) }
+        if isReady, player.state != .paused {
+            resumeAttempt = 0
+            transition(to: .playing)
+            return
+        }
+        guard resumeAttempt < 4 else { onPlaybackStalled?(); return }
+        let delay = [0.2, 0.5, 1.0, 2.0][resumeAttempt]
+        resumeAttempt += 1
+        let work = DispatchWorkItem { [weak self] in
+            Task { @MainActor in self?.attemptPlayback() }
+        }
+        resumeRetryWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     func play(atRate rate: Float) { self.rate = rate }
 
     func pause() {
         wantsPlayback = false
+        resumeAttempt = 0
+        resumeRetryWork?.cancel()
+        resumeRetryWork = nil
         // A muted seek keeps decoding until it can settle at the requested sample.
         if !isSeeking {
             if AudioEffectsStore.shared.fadeEnabled, let player, player.volume > 0.01 {
@@ -164,6 +199,9 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         eqNode = nil
         dynamicsNode = nil
         reverbNode = nil
+        resumeAttempt = 0
+        resumeRetryWork?.cancel()
+        resumeRetryWork = nil
         itemID = nil
         itemIdentifier = nil
         source = nil
@@ -306,7 +344,10 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         case .bufferring, .running:
             transition(to: .loading)
         case .paused:
-            if !isSeeking { transition(to: .paused) }
+            guard !isSeeking else { break }
+            transition(to: .paused)
+            // 系统把播放器按停（会话被收走/硬件切换）时自己再拉一次。
+            if wantsPlayback, resumeAttempt == 0 { attemptPlayback() }
         case .ready, .stopped, .error, .disposed:
             break
         }

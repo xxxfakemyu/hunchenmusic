@@ -334,9 +334,34 @@ final class PlayerService: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self,
                       let reasonValue = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
-                      let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue),
-                      reason == .oldDeviceUnavailable, self.isPlaying else { return }
-                self.pause()
+                      let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue) else { return }
+                switch reason {
+                case .oldDeviceUnavailable:
+                    guard self.isPlaying else { return }
+                    self.pause()
+                case .newDeviceAvailable, .categoryChange, .override:
+                    // 耳机插回、切到蓝牙：输出设备换了，引擎常常已经停在 paused。
+                    guard self.isPlaying, self.engine.state != .playing else { return }
+                    self.engine.play()
+                default:
+                    break
+                }
+            }
+        }
+        // 系统重建音频服务（长时间后台、被系统回收）后，旧引擎已经失效，
+        // 只能按当前位置重新装配同一首。
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification,
+            object: AVAudioSession.sharedInstance(), queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isPlaying, let track = self.currentTrack else { return }
+                let position = self.progress
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    guard let self, self.isPlaying, self.currentTrack?.id == track.id else { return }
+                    self.startPlaying(track, resumeAt: position)
+                }
             }
         }
         #endif
@@ -403,9 +428,20 @@ final class PlayerService: ObservableObject {
             let shouldResume = wasPlayingBeforeInterruption && options.contains(.shouldResume)
             wasPlayingBeforeInterruption = false
             guard shouldResume else { return }
+            // 打断期间系统把会话收回去了，必须先要回来，否则 resume 只是安静地失败。
+            try? AVAudioSession.sharedInstance().setActive(true)
+            isPlaying = true
             engine.play()
-            isPlaying = engine.state == .playing || engine.state == .loading
-            NowPlayingManager.shared.updateElapsed(progress, rate: isPlaying ? 1 : 0)
+            // deck 自己会退避重试；这里只负责在它彻底失败后把界面状态纠正回来。
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                guard let self, self.isPlaying, !self.isBuffering else { return }
+                if self.engine.state != .playing, self.engine.state != .loading {
+                    self.isPlaying = false
+                    NowPlayingManager.shared.updateElapsed(self.progress, rate: 0)
+                }
+            }
+            NowPlayingManager.shared.updateElapsed(progress, rate: 1)
         @unknown default:
             break
         }
@@ -793,6 +829,7 @@ final class PlayerService: ObservableObject {
         engine.onSeekCompleted = nil
         engine.onEnded = nil
         engine.onFailure = nil
+        engine.onPlaybackStalled = nil
         pendingSeek = nil
         let completion = seekCompletion
         seekCompletion = nil
@@ -1627,6 +1664,11 @@ final class PlayerService: ObservableObject {
                 }
             }
         }
+        engine.onPlaybackStalled = { [weak self] in
+            guard let self, generation == self.resolveGeneration,
+                  installationID == self.engineInstallationID else { return }
+            self.recoverFromPlaybackStall(track: track, generation: generation, remoteURL: remoteURL)
+        }
         if let durationMS, durationMS > 0 {
             duration = TimeInterval(durationMS) / 1000
             NowPlayingManager.shared.updateMetadata(for: track, duration: duration)
@@ -1640,6 +1682,9 @@ final class PlayerService: ObservableObject {
                                        autoplay: isPlaying, bufferDuration: extendedBuffer ? 16 : 8)
         guard generation == resolveGeneration, installationID == engineInstallationID else { return .superseded }
         if loaded {
+            // autoplay 传的是装配瞬间的 isPlaying；那一瞬间如果被暂停/打断改过，
+            // 资源会装成暂停态，界面却在播。这里按当前意图补一次。
+            if isPlaying, engine.state != .playing { engine.play() }
             itemBecameReady(generation: generation)
             if track.platformSong?.source == .qishui, asset.url.isFileURL,
                let option = AudioQualityOption.qishuiLocal(url: asset.url, level: servedQuality, duration: duration) {
@@ -1703,6 +1748,27 @@ final class PlayerService: ObservableObject {
     /// was bad. With no network at all, or when the reload fails for lack of
     /// one, a downloaded copy takes over; any other second failure goes to the
     /// third-party sources, then skips.
+    /// 重试也拉不起引擎（会话被别的东西长期占着）：换一套全新引擎状态
+    /// 重新装配同一首，不换歌、不跳队。仍然不行才落到普通的失败处理。
+    private func recoverFromPlaybackStall(track: Track, generation: Int, remoteURL: URL?) {
+        guard generation == resolveGeneration, isPlaying else { return }
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard let self, generation == self.resolveGeneration, self.isPlaying,
+                  self.currentTrack?.id == track.id else { return }
+            if let remoteURL, self.engine.hasCurrentItem {
+                _ = await self.loadResolvedURL(track, url: remoteURL, durationMS: nil,
+                                               generation: generation,
+                                               resumeAt: self.livePlaybackTime)
+            } else {
+                self.startPlaying(track, resumeAt: self.livePlaybackTime)
+            }
+        }
+    }
+
     private func handleItemFailure(
         track: Track,
         generation: Int,
